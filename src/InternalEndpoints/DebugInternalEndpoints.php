@@ -69,8 +69,8 @@ if ( ! class_exists( 'DebugInternalEndpoints' ) ) :
 			$debug_token_api = $this->apiFunctions->debug_waba_id_api();
 			$return_message  = json_decode( $debug_token_api['message'] );
 			if (200 === $debug_token_api['code']) {
-				if (isset($return_message->data['0']) && $return_message->data['0']) {
-					return new \WP_REST_Response(array('message' => true, 'data'=> $return_message->data['0']));
+				if (isset($return_message->data) && !empty($return_message->data)) {
+					return new \WP_REST_Response(array('message' => true, 'data'=> $return_message->data));
 				}
 				return new \WP_REST_Response(array('message' => false, 'data'=> $return_message));
 			}

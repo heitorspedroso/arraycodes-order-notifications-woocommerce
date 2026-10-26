@@ -64,10 +64,7 @@ if ( ! class_exists( 'ArraycodesOrderNotifications\BaseOrderFacebookCommunicator
 
 			$fields_modified = preg_replace("/(\n{3,})/", "\n\n", $fields_modified);
 
-			$buttonText    = '';
-			$buttonUrl     = '';
-			$buttonExample = array();
-			$components    = array(
+			$components = array(
 				$this->getHeaderComponent( $header ),
 				[
 					'type' => 'FOOTER',
@@ -84,80 +81,17 @@ if ( ! class_exists( 'ArraycodesOrderNotifications\BaseOrderFacebookCommunicator
 				],
 			);
 
-			if ('MARKETING' === $this->getCategory()) {
-				if ('Abandoned Cart Customer' === $this->get_class_type()) {
-					$buttonText    = __('Recover Cart', 'arraycodes-order-notifications-woocommerce');
-					$buttonUrl     = get_bloginfo('url') . '?recover_cart={{1}}';
-					$buttonExample = ['4fb60dacc2538b28c414d1f7b1577b99'];
-				} elseif ('Unpaid Order Customer' === $this->get_class_type()) {
-					if ($this->get_button_exist()) {
-						$buttonText    = __('Pay Order', 'arraycodes-order-notifications-woocommerce');
-						$buttonUrl     = get_bloginfo('url') . '/{{1}}';
-						$buttonExample = ['4fb60dacc2538b28c414d1f7b1577b99'];
-					}
-				} elseif ('Back In Stock Customer' === $this->get_class_type()) {
-					$buttonText    = __('View product', 'arraycodes-order-notifications-woocommerce');
-					$buttonUrl     = get_bloginfo('url') . '/{{1}}';
-					$buttonExample = ['slug-beanie'];
-				}
-
-				if ('Order Details Customer' === $this->get_class_type()) {
-					$components[] = array(
-						'type' => 'BUTTONS',
-						'buttons' => array(
-							array(
-								'type' => 'ORDER_DETAILS',
-								'text' => 'Copy Pix code'
-							),
-						),
-					);
-
-					$return['display_format'] = 'ORDER_DETAILS';
-				}
+			if ( 'Order Details Customer' === $this->get_class_type() ) {
+				$components[]             = array(
+					'type'    => 'BUTTONS',
+					'buttons' => array( array( 'type' => 'ORDER_DETAILS', 'text' => 'Copy Pix code' ) ),
+				);
+				$return['display_format'] = 'ORDER_DETAILS';
 			}
 
-			if ($buttonText && $buttonUrl) {
-				if ($this->get_coupon_exist()) {
-					$components[] = array(
-						'type' => 'BUTTONS',
-						'buttons' => [
-							[
-								'type' => 'URL',
-								'text' => $buttonText,
-								'url' => $buttonUrl,
-								'example' => $buttonExample,
-							],
-							[
-								'type'=> 'COPY_CODE',
-								'example'=> '250FF'
-							],
-						],
-					);
-				} else {
-					$components[] = array(
-						'type' => 'BUTTONS',
-						'buttons' => [
-							[
-								'type' => 'URL',
-								'text' => $buttonText,
-								'url' => $buttonUrl,
-								'example' => $buttonExample,
-							],
-						],
-					);
-				}
-			} else {
-				if ($this->get_coupon_exist()) {
-					$components[] = array(
-						'type' => 'BUTTONS',
-						'buttons' => [
-							[
-								'type'=> 'COPY_CODE',
-								'example'=> '250FF'
-							],
-						],
-					);
-				}
+			$marketingButtons = $this->buildMarketingButtonsComponent();
+			if ( $marketingButtons ) {
+				$components[] = $marketingButtons;
 			}
 
 			$buttonsComponent = $this->prepareButtonsComponent(
@@ -178,6 +112,64 @@ if ( ! class_exists( 'ArraycodesOrderNotifications\BaseOrderFacebookCommunicator
 		}
 
 		/**
+		 * Builds a snapshot (JSON string) of the fields that matter for Meta sync detection.
+		 * The frontend rebuilds the same snapshot from the current field values and compares
+		 * strings directly — no hashing involved, kept as plain JSON for easy debugging.
+		 *
+		 * Two wp_json_encode() flags are required here because PHP's JSON encoding escapes
+		 * things JS's JSON.stringify() never does — without them, any template text with
+		 * accents/special characters or a "/" (ex: a button URL) would always compare as
+		 * "unsynced" even when nothing changed:
+		 * - JSON_UNESCAPED_UNICODE: non-ASCII characters (ex: "º" becomes º escaped).
+		 * - JSON_UNESCAPED_SLASHES: forward slashes (ex: "/" becomes \/ escaped).
+		 *
+		 * @param array $fields Fields to consider, keyed by option name.
+		 * @param array $relevant_keys Which keys from $fields are part of the snapshot.
+		 */
+		protected function compute_synced_snapshot( array $fields, array $relevant_keys ): string {
+			$canonical = array();
+			foreach ( $relevant_keys as $key ) {
+				$canonical[ $key ] = $fields[ $key ] ?? '';
+			}
+			return wp_json_encode( $canonical, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES );
+		}
+
+		/**
+		 * Persists the synced snapshot for a template option key.
+		 *
+		 * @param string $option_key Option key that stores the synced snapshot (ex: whatsapp_template_new_order_customer_synced_hash).
+		 * @param string $snapshot Snapshot computed with compute_synced_snapshot().
+		 */
+		protected function save_synced_hash( string $option_key, string $snapshot ): void {
+			$options                = get_option( 'arraycodes_on_fields_free' );
+			$options[ $option_key ] = $snapshot;
+			update_option( 'arraycodes_on_fields_free', $options );
+		}
+
+		/**
+		 * Returns the current synced snapshot, bootstrapping it from the currently saved
+		 * fields if it has never been recorded yet (ex: template created/updated before this
+		 * sync-detection feature existed). Without this, a template with no recorded baseline
+		 * would always be reported as "unsynced" — or, if the frontend treats a missing
+		 * baseline as trusted (current design), local edits made after that point would never
+		 * be detected because no baseline ever gets created to compare against.
+		 *
+		 * @param array $fields Currently saved fields for this template, keyed by option name.
+		 * @param array $relevant_keys Which keys from $fields are part of the snapshot.
+		 * @param string $option_key Option key that stores the synced snapshot.
+		 */
+		protected function bootstrap_synced_hash_if_missing( array $fields, array $relevant_keys, string $option_key ): string {
+			$existing = $fields[ $option_key ] ?? '';
+			if ( $existing ) {
+				return $existing;
+			}
+
+			$snapshot = $this->compute_synced_snapshot( $fields, $relevant_keys );
+			$this->save_synced_hash( $option_key, $snapshot );
+			return $snapshot;
+		}
+
+		/**
 		 * Get_coupon_exist.
 		 *
 		 */
@@ -191,6 +183,50 @@ if ( ! class_exists( 'ArraycodesOrderNotifications\BaseOrderFacebookCommunicator
 		 */
 		protected function get_button_exist(): bool {
 			return false;
+		}
+
+		/**
+		 * BuildMarketingButtonsComponent.
+		 *
+		 */
+		protected function buildMarketingButtonsComponent(): ?array {
+			if ( 'MARKETING' !== $this->getCategory() ) {
+				return null;
+			}
+
+			$urlText    = '';
+			$urlUrl     = '';
+			$urlExample = array();
+
+			if ( 'Abandoned Cart Customer' === $this->get_class_type() ) {
+				$urlText    = __( 'Recover Cart', 'arraycodes-order-notifications-woocommerce' );
+				$urlUrl     = get_bloginfo( 'url' ) . '?recover_cart={{1}}';
+				$urlExample = array( '4fb60dacc2538b28c414d1f7b1577b99' );
+			} elseif ( 'Unpaid Order Customer' === $this->get_class_type() && $this->get_button_exist() ) {
+				$urlText    = __( 'Pay Order', 'arraycodes-order-notifications-woocommerce' );
+				$urlUrl     = get_bloginfo( 'url' ) . '/{{1}}';
+				$urlExample = array( '4fb60dacc2538b28c414d1f7b1577b99' );
+			} elseif ( 'Back In Stock Customer' === $this->get_class_type() ) {
+				$urlText    = __( 'View product', 'arraycodes-order-notifications-woocommerce' );
+				$urlUrl     = get_bloginfo( 'url' ) . '/{{1}}';
+				$urlExample = array( 'slug-beanie' );
+			}
+
+			if ( $urlText && $urlUrl ) {
+				$buttons = array(
+					array( 'type' => 'URL', 'text' => $urlText, 'url' => $urlUrl, 'example' => $urlExample ),
+				);
+				if ( $this->get_coupon_exist() ) {
+					$buttons[] = array( 'type' => 'COPY_CODE', 'example' => '250FF' );
+				}
+				return array( 'type' => 'BUTTONS', 'buttons' => $buttons );
+			}
+
+			if ( $this->get_coupon_exist() ) {
+				return array( 'type' => 'BUTTONS', 'buttons' => array( array( 'type' => 'COPY_CODE', 'example' => '250FF' ) ) );
+			}
+
+			return null;
 		}
 
 		/**

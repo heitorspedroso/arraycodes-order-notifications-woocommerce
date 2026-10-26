@@ -23,7 +23,8 @@ class CustomerOptionsManager extends OptionsManager {
 			'whatsapp_template_new_order_customer_header',
 			'whatsapp_template_new_order_customer_header_type',
 			'whatsapp_template_new_order_customer_footer',
-			'whatsapp_template_new_order_customer_body'
+			'whatsapp_template_new_order_customer_body',
+			'whatsapp_template_new_order_customer_synced_hash'
 		));
 	}
 

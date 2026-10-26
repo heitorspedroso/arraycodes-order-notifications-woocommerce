@@ -29,10 +29,22 @@ class TableMessage extends Record {
 	 *
 	 * @param string $offset
 	 * @param string $limit
+	 * @param string $search
 	 */
-	public function read_with_user_info( $offset, $limit): array {
+	public function read_with_user_info( $offset, $limit, string $search = ''): array {
 		global $wpdb;
 
+		$search_where  = '';
+		$search_values = [];
+
+		if ('' !== $search) {
+			$search_where    = 'WHERE (u.name LIKE %s OR m.wa_id LIKE %s)';
+			$like            = '%' . $wpdb->esc_like($search) . '%';
+			$search_values[] = $like;
+			$search_values[] = $like;
+		}
+
+		// phpcs:disable WordPress.DB.PreparedSQL, WordPress.DB.PreparedSQLPlaceholders
 		$messages = $wpdb->get_results( $wpdb->prepare(
 			"SELECT m.*, u.user_id, u.name AS user_name,
 			   EXISTS (
@@ -55,14 +67,28 @@ class TableMessage extends Record {
 				FROM {$wpdb->prefix}notifications_with_whatsapp_messages
 				WHERE wa_id = m.wa_id AND date_time = subquery.max_date_time
 			))
+		 $search_where
 		 ORDER BY m.date_time DESC
-		 LIMIT %d, %d", $offset, $limit
+		 LIMIT %d, %d", array_merge( $search_values, [ $offset, $limit ] )
 		));
+		// phpcs:enable WordPress.DB.PreparedSQL, WordPress.DB.PreparedSQLPlaceholders
 
-		$total_count = $wpdb->get_var(
-			"SELECT COUNT(DISTINCT wa_id)
-		FROM {$wpdb->prefix}notifications_with_whatsapp_messages"
-		);
+		if ('' !== $search) {
+			// phpcs:disable WordPress.DB.PreparedSQL, WordPress.DB.PreparedSQLPlaceholders
+			$total_count = $wpdb->get_var( $wpdb->prepare(
+				"SELECT COUNT(DISTINCT m.wa_id)
+			FROM {$wpdb->prefix}notifications_with_whatsapp_messages m
+			INNER JOIN {$wpdb->prefix}notifications_with_whatsapp_users u
+			ON m.wa_id = u.wa_id
+			$search_where", $search_values
+			));
+			// phpcs:enable WordPress.DB.PreparedSQL, WordPress.DB.PreparedSQLPlaceholders
+		} else {
+			$total_count = $wpdb->get_var(
+				"SELECT COUNT(DISTINCT wa_id)
+			FROM {$wpdb->prefix}notifications_with_whatsapp_messages"
+			);
+		}
 
 		return array(
 			'messages' => $messages,

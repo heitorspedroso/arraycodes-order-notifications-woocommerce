@@ -5,7 +5,7 @@
  * Description: Efficiently enhance order management and customer communication by sending WhatsApp notifications for new WooCommerce orders.
  * Version: 1.0.0
  * Requires at least: 6.2
- * Tested up to: 6.9
+ * Tested up to: 7.1
  * Requires PHP: 7.4
  * Author: Array.codes
  * Author URI:https://array.codes/
@@ -16,7 +16,7 @@
  * Requires Plugins: woocommerce
  * *
  * WC requires at least: 4.8.0
- * WC tested up to: 10.6.2
+ * WC tested up to: 11.2.1
  *
  * License: GNU General Public License v3.0
  * License URI: http://www.gnu.org/licenses/gpl-3.0.html

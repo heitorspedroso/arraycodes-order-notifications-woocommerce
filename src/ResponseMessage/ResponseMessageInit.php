@@ -40,7 +40,7 @@ class ResponseMessageInit {
 
 		$nonce = sanitize_text_field($data['security']);
 		if (!wp_verify_nonce($nonce, 'arraycodes-order-notifications-woocommerce-nonce')) {
-			return new \WP_Error('nonce_verification_failed', 'Nonce verification failed.', array('status' => 403));
+			return new \WP_REST_Response(array('message' => 'Nonce verification failed.'), 403);
 		}
 
 		$sanitized_fields = array();

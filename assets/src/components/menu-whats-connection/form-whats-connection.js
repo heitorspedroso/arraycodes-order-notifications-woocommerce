@@ -26,7 +26,7 @@ const PageFormWhatsConnection = () => {
 	const [ isTokenisValid, setIsTokenisValid ] = useState( null );
 	const [ isWabaIdisValid, setIsWabaIdisValid ] = useState( null );
 	const [ isAppSecretValid, setIsAppSecretValid ] = useState( null );
-	const [ phoneNumberId, setPhoneNumberId ] = useState( '' );
+	const [ phoneNumberIds, setPhoneNumberIds ] = useState( [] );
 
 	const fieldsFromStore = useSelect(
 		( select ) =>
@@ -60,7 +60,7 @@ const PageFormWhatsConnection = () => {
 			setIsWabaIdisValid( null );
 		}
 		if ( fieldKey === 'whatsapp_api_phone_number' ) {
-			setPhoneNumberId( '' );
+			setPhoneNumberIds( [] );
 		}
 		if ( fieldKey === 'whatsapp_api_app_secret' ) {
 			setIsAppSecretValid( null );
@@ -94,7 +94,7 @@ const PageFormWhatsConnection = () => {
 				path: '/arraycodes-order-notifications-woocommerce/v1/debug-waba-id',
 			} );
 			setIsWabaIdisValid( isWabaIdisValid.message );
-			setPhoneNumberId( isWabaIdisValid.data.id );
+			setPhoneNumberIds( isWabaIdisValid.data.map( ( item ) => item.id ) );
 		} catch ( error ) {
 			//console.error( 'Erro ao buscar o Webhook:', error );
 			setIsWabaIdisValid( false );
@@ -367,24 +367,26 @@ const PageFormWhatsConnection = () => {
 						}
 						className={
 							// eslint-disable-next-line no-nested-ternary
-							phoneNumberId === ''
+							phoneNumberIds.length === 0
 								? ''
-								: phoneNumberId ===
-								  fields.whatsapp_api_phone_number
+								: phoneNumberIds.includes(
+										fields.whatsapp_api_phone_number
+								  )
 								? 'valid'
 								: 'invalid'
 						}
 						help={
 							// eslint-disable-next-line no-nested-ternary
-							phoneNumberId === '' ? (
+							phoneNumberIds.length === 0 ? (
 								<>
 									{ __(
 										'Enter your Phone number ID from WhatsApp',
 										'arraycodes-order-notifications-woocommerce'
 									) }
 								</>
-							) : phoneNumberId ===
-							  fields.whatsapp_api_phone_number ? (
+							) : phoneNumberIds.includes(
+									  fields.whatsapp_api_phone_number
+							  ) ? (
 								<>
 									{ __(
 										'Valid Phone number ID',

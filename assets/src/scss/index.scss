@@ -186,11 +186,32 @@ body.woocommerce-admin-page__arraycodes-order-notifications-woocommerce{
 			.form-fields{
 				.add-variable{
 					text-align: left;
-					margin-top: -26px;
+					margin-top: -10px;
 					margin-bottom: 40px;
 				}
 				textarea{
 					resize: none;
+				}
+			}
+			.form-fields-with-preview{
+				display: flex;
+				align-items: center;
+				gap: 40px;
+				.form-fields{
+					flex: 1 1 auto;
+					min-width: 0;
+				}
+				.form-fields-preview{
+					flex: 0 0 320px;
+					position: sticky;
+					top: 32px;
+				}
+				@media (max-width:1024px){
+					flex-direction: column;
+					.form-fields-preview{
+						position: static;
+						width: 100%;
+					}
 				}
 			}
 			.pagination{
@@ -489,6 +510,269 @@ body.woocommerce-admin-page__arraycodes-order-notifications-woocommerce{
 			}
 		}
 	}
+	.whatsapp-web-layout{
+		--ww-topbar-bg: #075e54;
+		--ww-chat-bg: #e5ddd5;
+		--ww-bubble-out-bg: #d9fdd3;
+		--ww-bubble-in-bg: #ffffff;
+		--ww-time-color: #8696a0;
+		display: flex;
+		border: 1px solid #e9edef;
+		border-radius: 6px;
+		overflow: hidden;
+		height: 100vh;
+		min-height: 480px;
+		background: #ffffff;
+		.whatsapp-sidebar{
+			width: 430px;
+			flex-shrink: 0;
+			display: flex;
+			flex-direction: column;
+			border-right: 1px solid #e9edef;
+			background: #ffffff;
+			.whatsapp-sidebar-search{
+				padding: 10px;
+				border-bottom: 1px solid #e9edef;
+				.components-base-control{
+					margin-bottom: 0 !important;
+				}
+				input.components-text-control__input{
+					border-radius: 3px;
+				}
+			}
+			.whatsapp-conversation-list{
+				flex: 1;
+				overflow-y: auto;
+				padding-top: 20px;
+				.whatsapp-conversation-item{
+					display: flex;
+					align-items: center;
+					gap: 12px;
+					padding: 12px 15px;
+					margin: 4px 12px;
+					border-radius: 8px;
+					cursor: pointer;
+					&:hover{
+						background: #f5f6f6;
+					}
+					&.is-active{
+						background: #e5e5e5;
+					}
+					&.has-unread{
+						.whatsapp-conversation-name{
+							font-weight: 700;
+						}
+					}
+					.whatsapp-avatar{
+						width: 42px;
+						height: 42px;
+						border-radius: 50%;
+						background: #aae0d5;
+						color: #075e54;
+						display: flex;
+						align-items: center;
+						justify-content: center;
+						font-weight: 600;
+						font-size: 14px;
+						flex-shrink: 0;
+					}
+					.whatsapp-conversation-item-body{
+						flex: 1;
+						min-width: 0;
+						.whatsapp-conversation-item-top{
+							display: flex;
+							justify-content: space-between;
+							align-items: baseline;
+							gap: 8px;
+							.whatsapp-conversation-name{
+								font-size: 14px;
+								color: #111b21;
+								white-space: nowrap;
+								overflow: hidden;
+								text-overflow: ellipsis;
+							}
+							.whatsapp-conversation-date{
+								font-size: 11px;
+								color: #667781;
+								flex-shrink: 0;
+							}
+						}
+						.whatsapp-conversation-item-bottom{
+							display: flex;
+							justify-content: space-between;
+							align-items: center;
+							gap: 8px;
+							margin-top: 2px;
+							.whatsapp-conversation-preview{
+								font-size: 13px;
+								color: #667781;
+								white-space: nowrap;
+								overflow: hidden;
+								text-overflow: ellipsis;
+							}
+							.whatsapp-unread-dot{
+								width: 8px;
+								height: 8px;
+								border-radius: 50%;
+								background: #25d366;
+								flex-shrink: 0;
+							}
+						}
+					}
+				}
+			}
+			.whatsapp-sidebar-pagination{
+				border-top: 1px solid #e9edef;
+				padding: 5px 10px;
+				.woocommerce-pagination{
+					margin: 0;
+				}
+			}
+		}
+		.whatsapp-conversation-panel{
+			flex: 1;
+			display: flex;
+			flex-direction: column;
+			min-width: 0;
+			background: var(--ww-chat-bg);
+			.whatsapp-empty-state{
+				flex: 1;
+				display: flex;
+				flex-direction: column;
+				align-items: center;
+				justify-content: center;
+				color: #667781;
+				background: #f0f2f5;
+				.whatsapp-empty-state-icon{
+					font-size: 48px;
+					margin-bottom: 10px;
+				}
+			}
+			.whatsapp-conversation-loading{
+				flex: 1;
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				background: var(--ww-chat-bg);
+			}
+			.whatsapp-conversation-header{
+				display: flex;
+				align-items: center;
+				gap: 12px;
+				padding: 12px 20px;
+				background: var(--ww-topbar-bg);
+				color: #ffffff;
+				.whatsapp-avatar{
+					width: 40px;
+					height: 40px;
+					border-radius: 50%;
+					background: rgba(255, 255, 255, 0.25);
+					color: #ffffff;
+					display: flex;
+					align-items: center;
+					justify-content: center;
+					font-weight: 600;
+					flex-shrink: 0;
+				}
+				.whatsapp-conversation-header-info{
+					flex: 1;
+					display: flex;
+					flex-direction: column;
+					min-width: 0;
+					.whatsapp-conversation-header-name{
+						font-weight: 600;
+						color: #ffffff;
+					}
+					a, a:visited{
+						color: rgba(255, 255, 255, 0.8);
+					}
+				}
+				.whatsapp-conversation-header-actions{
+					display: flex;
+					align-items: center;
+					gap: 14px;
+					flex-shrink: 0;
+				}
+				.whatsapp-header-action-icon{
+					cursor: pointer;
+					color: rgba(255, 255, 255, 0.8);
+					fill: rgba(255, 255, 255, 0.8);
+					background: transparent;
+					border: 0;
+					border-radius: 4px;
+					padding: 6px;
+					box-shadow: none;
+					&:hover{
+						color: #ffffff;
+						fill: #ffffff;
+						background: rgba(255, 255, 255, 0.15);
+					}
+					&:focus:not(:disabled){
+						box-shadow: none;
+					}
+					&.is-active{
+						color: var(--ww-topbar-bg);
+						fill: var(--ww-topbar-bg);
+						background: #ffffff;
+					}
+				}
+				.whatsapp-close-icon{
+					cursor: pointer;
+					color: rgba(255, 255, 255, 0.8);
+					fill: rgba(255, 255, 255, 0.8);
+					background: transparent;
+					border: 0;
+					border-radius: 4px;
+					padding: 6px;
+					box-shadow: none;
+					&:focus:not(:disabled){
+						box-shadow: none;
+					}
+					&:hover{
+						color: #ffffff;
+						fill: #ffffff;
+						background: rgba(255, 255, 255, 0.15);
+					}
+				}
+			}
+			.whatsapp-orders-view{
+				flex: 1;
+				overflow-y: auto;
+				padding: 20px;
+				background: #ffffff;
+				.whatsapp-orders-empty{
+					color: #667781;
+					font-size: 13px;
+				}
+				table{
+					font-size: 13px;
+					td{
+						padding: 8px;
+					}
+				}
+			}
+			.div-message{
+				flex: 1;
+				overflow-y: auto;
+				padding-right: 20px;
+				padding-left: 20px;
+				background: var(--ww-chat-bg);
+			}
+			.response-chat{
+				flex-shrink: 0;
+			}
+		}
+		@media (max-width:768px){
+			flex-direction: column;
+			height: auto;
+			.whatsapp-sidebar{
+				width: 100%;
+				border-right: 0;
+				border-bottom: 1px solid #e9edef;
+				max-height: 320px;
+			}
+		}
+	}
 	.div-message{
 		padding-right: 240px;
 		background: #f2f2f2;
@@ -525,16 +809,16 @@ body.woocommerce-admin-page__arraycodes-order-notifications-woocommerce{
 			&.system{
 				margin: 5px 20px 5px 20px;
 				float: right;
-				background: #aae0d5;
-				color: #000000;
+				background: var(--ww-bubble-out-bg, #d9fdd3);
+				color: #111b21;
 				&:before {
 					content: "";
 					width: 0px;
 					height: 0px;
 					position: absolute;
-					border-left: 7px solid #aae0d5;
+					border-left: 7px solid var(--ww-bubble-out-bg, #d9fdd3);
 					border-right: 7px solid transparent;
-					border-top: 7px solid #aae0d5;
+					border-top: 7px solid var(--ww-bubble-out-bg, #d9fdd3);
 					border-bottom: 7px solid transparent;
 					right: -10px;
 					top: 0px;
@@ -542,8 +826,8 @@ body.woocommerce-admin-page__arraycodes-order-notifications-woocommerce{
 			}
 			&.user{
 				float: left;
-				background: #ffffff;
-				color: #000000;
+				background: var(--ww-bubble-in-bg, #ffffff);
+				color: #111b21;
 				margin: 5px 20px 5px 20px;
 				&:before {
 					content: "";
@@ -680,11 +964,11 @@ body.woocommerce-admin-page__arraycodes-order-notifications-woocommerce{
 		clear: both;
 		background: #f2f2f2;
 		padding-left: 35px;
-		padding-top: 40px;
-		padding-bottom: 30px;
+		padding-top: 20px;
+		padding-bottom: 25px;
 		padding-right: 35px;
 		.alert-chat{
-			margin-top: 35px;
+			margin-top: 15px;
 			margin-left: 3px;
 			color: #9e9e9e;
 		}

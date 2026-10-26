@@ -4,19 +4,28 @@
 import {
 	Button,
 	Spinner,
-	Icon,
 	ExternalLink,
 	TextareaControl,
+	TextControl,
 } from '@wordpress/components';
-import { arrowLeft } from '@wordpress/icons';
+import { close, comment, receipt } from '@wordpress/icons';
 import { SectionHeader, Pagination } from '@woocommerce/components';
 import { __ } from '@wordpress/i18n';
-import { useEffect, useState } from '@wordpress/element';
+import { useEffect, useRef, useState } from '@wordpress/element';
 import { useDispatch, resolveSelect } from '@wordpress/data';
-import { store as noticesStore } from '@wordpress/notices';
+
+const getInitials = ( name, waId ) => {
+	const trimmedName = ( name || '' ).trim();
+	if ( ! trimmedName ) {
+		return waId ? String( waId ).slice( -2 ) : '?';
+	}
+	const parts = trimmedName.split( ' ' ).filter( Boolean );
+	const first = parts[ 0 ][ 0 ];
+	const last = parts.length > 1 ? parts[ parts.length - 1 ][ 0 ] : '';
+	return ( first + last ).toUpperCase();
+};
 
 const PageFormReceivedMessages = () => {
-	const { createErrorNotice } = useDispatch( noticesStore );
 	const [ currentPage, setCurrentPage ] = useState( 1 );
 	const [ perPage, setPerPage ] = useState( 25 );
 	const [ perPageKey, setPerPageKey ] = useState( 1 );
@@ -25,13 +34,8 @@ const PageFormReceivedMessages = () => {
 	const [ fields, setFields ] = useState( {
 		whatsapp_received_messages: [],
 		whatsapp_received_messages_by_id: [],
+		whatsapp_contact_orders: [],
 	} );
-
-	const [ isSenting, setIsSenting ] = useState( false );
-	const [ responseMessage, setResponseMessage ] = useState( '' );
-	const handleChange = ( newMessage ) => {
-		setResponseMessage( newMessage );
-	};
 
 	const onPageChange = ( newPage ) => {
 		setPerPageKey( ( prevKey ) => prevKey + 1 );
@@ -42,29 +46,72 @@ const PageFormReceivedMessages = () => {
 		setPerPage( newPerPage );
 	};
 
+	const [ search, setSearch ] = useState( '' );
+	const [ debouncedSearch, setDebouncedSearch ] = useState( '' );
+
+	useEffect( () => {
+		const timeout = setTimeout( () => {
+			setPerPageKey( ( prevKey ) => prevKey + 1 );
+			setCurrentPage( 1 );
+			setDebouncedSearch( search );
+		}, 400 );
+		return () => clearTimeout( timeout );
+	}, [ search ] );
+
+	const dispatch = useDispatch();
 	const [ waId, setWaId ] = useState( null );
-	const [ isViewMessage, setViewMessage ] = useState( false );
+	const [ activeConversationView, setActiveConversationView ] =
+		useState( 'chat' );
+	const [ isConversationLoading, setIsConversationLoading ] =
+		useState( false );
 	const openViewMessage = ( idMessage ) => {
 		setPerPageKey( ( prevKey ) => prevKey + 1 );
-		setViewMessage( true );
 		setWaId( idMessage );
+		setActiveConversationView( 'chat' );
+		setIsConversationLoading( true );
+		setFields( ( prevFields ) => ( {
+			...prevFields,
+			whatsapp_contact_orders: [],
+		} ) );
 	};
-	const dispatch = useDispatch();
 	const closeViewMessage = () => {
-		setViewMessage( false );
 		setWaId( null );
 		dispatch( 'shop-arraycodes-order-notifications-woocommerce' ).saveMessagesById( {
 			whatsapp_received_messages_by_id: [],
 		} );
 	};
 
-	const [ isLoading, setIsLoading ] = useState( true );
+	const [ isLoadingList, setIsLoadingList ] = useState( true );
+	const [ isLoadingThread, setIsLoadingThread ] = useState( false );
+	const [ isLoadingOrders, setIsLoadingOrders ] = useState( false );
+
+	useEffect( () => {
+		if ( waId && activeConversationView === 'orders' ) {
+			setIsLoadingOrders( true );
+			resolveSelect( 'shop-arraycodes-order-notifications-woocommerce' )
+				.getContactOrders( waId, perPageKey )
+				.then( ( fetchedFields ) => {
+					setFields( ( prevFields ) => ( {
+						...prevFields,
+						...fetchedFields,
+					} ) );
+				} )
+				.finally( () => {
+					setIsLoadingOrders( false );
+				} );
+		}
+	}, [ waId, activeConversationView, perPageKey ] );
 
 	useEffect( () => {
 		if ( currentPage && perPage ) {
-			setIsLoading( true );
+			setIsLoadingList( true );
 			resolveSelect( 'shop-arraycodes-order-notifications-woocommerce' )
-				.getMessages( currentPage, perPage, perPageKey )
+				.getMessages(
+					currentPage,
+					perPage,
+					debouncedSearch,
+					perPageKey
+				)
 				.then( ( fetchedFields ) => {
 					setFields( ( prevFields ) => ( {
 						...prevFields,
@@ -75,11 +122,14 @@ const PageFormReceivedMessages = () => {
 					);
 				} )
 				.finally( () => {
-					setIsLoading( false );
+					setIsLoadingList( false );
 				} );
 		}
-		if ( isViewMessage && waId ) {
-			setIsLoading( true );
+	}, [ currentPage, perPage, perPageKey, debouncedSearch ] );
+
+	useEffect( () => {
+		if ( waId ) {
+			setIsLoadingThread( true );
 			resolveSelect( 'shop-arraycodes-order-notifications-woocommerce' )
 				.getMessagesById( waId, perPageKey )
 				.then( ( fetchedFields ) => {
@@ -89,466 +139,518 @@ const PageFormReceivedMessages = () => {
 					} ) );
 				} )
 				.finally( () => {
-					setIsLoading( false );
+					setIsLoadingThread( false );
+					setIsConversationLoading( false );
 				} );
 		}
-	}, [ currentPage, perPage, perPageKey, isViewMessage, waId ] );
+	}, [ waId, perPageKey ] );
 
 	useEffect( () => {
 		// eslint-disable-next-line @typescript-eslint/no-shadow
 		const waId = window.localStorage.getItem( 'waId' );
 		if ( waId ) {
 			setPerPageKey( ( prevKey ) => prevKey + 1 );
-			setViewMessage( true );
 			setWaId( waId );
+			setIsConversationLoading( true );
 			window.localStorage.removeItem( 'waId' );
 		}
 	}, [] );
 
-	const shouldShowTextarea = () => {
-		if ( fields.whatsapp_received_messages_by_id.length === 0 ) {
-			return false;
+	const messagesContainerRef = useRef( null );
+	useEffect( () => {
+		if ( messagesContainerRef.current ) {
+			messagesContainerRef.current.scrollTop =
+				messagesContainerRef.current.scrollHeight;
 		}
+	}, [ fields.whatsapp_received_messages_by_id, isLoadingThread ] );
 
-		const messages = fields.whatsapp_received_messages_by_id;
+	const activeThreadHeader =
+		fields.whatsapp_received_messages_by_id.length > 0
+			? fields.whatsapp_received_messages_by_id[ 0 ]
+			: null;
 
-		const lastUserMessageIndex = messages.findLastIndex(
-			( msg ) => msg.sender_type === 'user'
+	const renderOrdersContent = () => {
+		if ( isLoadingOrders ) {
+			return (
+				<Spinner
+					style={ {
+						height: 'calc(4px * 10)',
+						width: 'calc(4px * 10)',
+					} }
+				/>
+			);
+		}
+		if ( fields.whatsapp_contact_orders.length === 0 ) {
+			return (
+				<p className="whatsapp-orders-empty">
+					{ __(
+						'No orders linked to this contact yet.',
+						'arraycodes-order-notifications-woocommerce'
+					) }
+				</p>
+			);
+		}
+		return (
+			<table className="wp-list-table widefat fixed striped">
+				<thead>
+					<tr>
+						<td>
+							{ __( 'Order', 'arraycodes-order-notifications-woocommerce' ) }
+						</td>
+						<td>{ __( 'Date', 'arraycodes-order-notifications-woocommerce' ) }</td>
+						<td>
+							{ __( 'Status', 'arraycodes-order-notifications-woocommerce' ) }
+						</td>
+						<td>
+							{ __( 'Total', 'arraycodes-order-notifications-woocommerce' ) }
+						</td>
+						<td />
+					</tr>
+				</thead>
+				<tbody>
+					{ fields.whatsapp_contact_orders.map( ( order ) => (
+						<tr key={ order.id }>
+							<td>#{ order.order_number }</td>
+							<td>
+								{ new Date(
+									order.date.replace( ' ', 'T' ) + 'Z'
+								).toLocaleDateString() }
+							</td>
+							<td>{ order.status_label }</td>
+							<td>{ order.total }</td>
+							<td>
+								<ExternalLink href={ order.edit_url }>
+									{ __(
+										'View order',
+										'arraycodes-order-notifications-woocommerce'
+									) }
+								</ExternalLink>
+							</td>
+						</tr>
+					) ) }
+				</tbody>
+			</table>
 		);
-		const lastUserMessage =
-			lastUserMessageIndex !== -1
-				? messages[ lastUserMessageIndex ]
-				: null;
-
-		if ( ! lastUserMessage ) {
-			return false;
-		}
-		const messageDateTime = new Date( lastUserMessage.date_time );
-		const currentTime = new Date();
-		const timeDifference = currentTime - messageDateTime;
-
-		const isRecent = timeDifference <= 24 * 60 * 60 * 1000;
-
-		return isRecent;
-	};
-
-	const handleSetStorageAndReloadPage = () => {
-		window.localStorage.setItem( 'activeComponent', 'item-9' );
-		window.localStorage.setItem( 'waId', waId );
-		window.location.reload();
-	};
-
-	// eslint-disable-next-line @typescript-eslint/no-shadow
-	const handleSentResponseMessage = async ( responseMessage ) => {
-		const dataToSend = {
-			fields: {
-				message: responseMessage,
-				waId,
-				conversationId:
-					fields.whatsapp_received_messages_by_id[
-						fields.whatsapp_received_messages_by_id.length - 1
-					]?.conversation_id,
-			},
-		};
-		const arraycodesOnVars = window.arraycodesOnVars;
-		const securityNonce = arraycodesOnVars.security;
-
-		try {
-			setIsSenting( true );
-
-			const requestData = {
-				...dataToSend,
-				security: securityNonce,
-			};
-
-			const fetchOptions = {
-				method: 'POST',
-				credentials: 'include',
-				headers: {
-					'Content-Type': 'application/json',
-					'X-WP-Nonce': window.wpApiSettings.nonce,
-				},
-				body: JSON.stringify( requestData ),
-			};
-
-			const response = await fetch(
-				'/wp-json/arraycodes-order-notifications-woocommerce/v1/new-response-message',
-				fetchOptions
-			);
-
-			if ( response.ok ) {
-				const responseData = await response.json();
-				// eslint-disable-next-line no-console
-				// console.log( 'Server response:', responseData );
-				if ( responseData.message.code === 100 ) {
-					createErrorNotice( responseData.message.error_user_msg, {
-						explicitDismiss: true,
-						type: 'snackbar',
-						icon: '⛔',
-					} );
-				} else {
-					handleSetStorageAndReloadPage();
-				}
-				setIsSenting( false );
-			} else {
-				// eslint-disable-next-line no-console
-				console.error(
-					'Server responded with an error:',
-					response.statusText
-				);
-				createErrorNotice(
-					'An error occurred while sending data to WordPress.',
-					{
-						type: 'snackbar',
-					}
-				);
-			}
-		} catch ( error ) {
-			// eslint-disable-next-line no-console
-			console.error( 'Error sending data to WordPress:', error );
-			createErrorNotice(
-				'An error occurred while sending data to WordPress.',
-				{
-					type: 'snackbar',
-				}
-			);
-		}
 	};
 
 	return (
 		<div className="my-gutenberg-form">
 			<SectionHeader
-				title={__(
+				title={ __(
 					'Received Messages',
 					'arraycodes-order-notifications-woocommerce'
-				)}
+				) }
 			/>
-			{isLoading ? (
-				<Spinner
-					style={{
-						height: 'calc(4px * 20)',
-						width: 'calc(4px * 20)',
-					}}
-				/>
-			) : (
-				<>
-					{!isViewMessage ? (
-						<>
-							<table className="wp-list-table widefat fixed striped table-view-list">
-								<thead>
-									<tr>
-										<td>
-											{__(
-												'Name',
-												'arraycodes-order-notifications-woocommerce'
-											)}
-										</td>
-										<td>
-											{__(
-												'Number Phone',
-												'arraycodes-order-notifications-woocommerce'
-											)}
-										</td>
-										<td>
-											{__(
-												'Date',
-												'arraycodes-order-notifications-woocommerce'
-											)}
-										</td>
-										<td>
-											{__(
-												'Message',
-												'arraycodes-order-notifications-woocommerce'
-											)}
-										</td>
-										<td style={{ width: 150 }}>
-											{__(
-												'Actions',
-												'arraycodes-order-notifications-woocommerce'
-											)}
-										</td>
-									</tr>
-								</thead>
-								<tbody>
-									{fields.whatsapp_received_messages.map(
-										(message) => (
-											// eslint-disable-next-line react/jsx-key
-											<tr
-												className={
-													message.has_unread_user_message ===
-													'1'
-														? 'new-message'
-														: ''
-												}
-												key={`${message.wa_id}-${message.date_time}`}
-											>
-												<td>{message.user_name}</td>
-												<td>
-													<ExternalLink
-														href={
-															'https://wa.me/' +
-															message.wa_id
-														}
-													>
-														{message.wa_id}
-													</ExternalLink>
-												</td>
-												<td>
-													{new Date(
-														message.date_time
-													).toLocaleString()}
-												</td>
-												<td>
-													{message.message.length > 10
-														? `${message.message.substring(
-																0,
-																10
-															)}...`
-														: message.message}
-												</td>
-												<td>
-													<div className="form-buttons">
-														<Button
-															onClick={() => {
-																openViewMessage(
-																	message.wa_id
-																);
-															}}
-															variant="secondary"
-														>
-															{__(
-																'View',
-																'arraycodes-order-notifications-woocommerce'
-															)}
-														</Button>
-													</div>
-												</td>
-											</tr>
-										)
-									)}
-								</tbody>
-							</table>
-							<div className={'pagination'}>
-								<Pagination
-									onPageChange={onPageChange}
-									onPerPageChange={onPerPageChange}
-									page={currentPage}
-									perPage={perPage}
-									total={totalMessages}
-								/>
-							</div>
-						</>
+			<div className="whatsapp-web-layout">
+				<div className="whatsapp-sidebar">
+					<div className="whatsapp-sidebar-search">
+						<TextControl
+							__next40pxDefaultSize
+							__nextHasNoMarginBottom
+							label={ __(
+								'Search',
+								'arraycodes-order-notifications-woocommerce'
+							) }
+							hideLabelFromVision
+							placeholder={ __(
+								'Search by name or phone',
+								'arraycodes-order-notifications-woocommerce'
+							) }
+							value={ search }
+							onChange={ setSearch }
+						/>
+					</div>
+					<div className="whatsapp-conversation-list">
+						{ isLoadingList ? (
+							<Spinner
+								style={ {
+									height: 'calc(4px * 20)',
+									width: 'calc(4px * 20)',
+								} }
+							/>
+						) : (
+							fields.whatsapp_received_messages.map(
+								( message ) => (
+									// eslint-disable-next-line react/jsx-key
+									<div
+										key={ `${ message.wa_id }-${ message.date_time }` }
+										role="button"
+										tabIndex={ 0 }
+										className={
+											'whatsapp-conversation-item' +
+											( String( message.wa_id ) ===
+											String( waId )
+												? ' is-active'
+												: '' ) +
+											( message.has_unread_user_message ===
+											'1'
+												? ' has-unread'
+												: '' )
+										}
+										onClick={ () =>
+											openViewMessage( message.wa_id )
+										}
+										onKeyDown={ ( event ) => {
+											if (
+												event.key === 'Enter' ||
+												event.key === ' '
+											) {
+												openViewMessage(
+													message.wa_id
+												);
+											}
+										} }
+									>
+										<div className="whatsapp-avatar">
+											{ getInitials(
+												message.user_name,
+												message.wa_id
+											) }
+										</div>
+										<div className="whatsapp-conversation-item-body">
+											<div className="whatsapp-conversation-item-top">
+												<span className="whatsapp-conversation-name">
+													{ message.user_name ||
+														message.wa_id }
+												</span>
+												<span className="whatsapp-conversation-date">
+													{ new Date(
+														message.date_time.replace(
+															' ',
+															'T'
+														) + 'Z'
+													).toLocaleDateString() }
+												</span>
+											</div>
+											<div className="whatsapp-conversation-item-bottom">
+												<span className="whatsapp-conversation-preview">
+													{ message.message }
+												</span>
+												{ message.has_unread_user_message ===
+													'1' && (
+													<span className="whatsapp-unread-dot" />
+												) }
+											</div>
+										</div>
+									</div>
+								)
+							)
+						) }
+					</div>
+					<div className="whatsapp-sidebar-pagination">
+						<Pagination
+							onPageChange={ onPageChange }
+							onPerPageChange={ onPerPageChange }
+							page={ currentPage }
+							perPage={ perPage }
+							total={ totalMessages }
+						/>
+					</div>
+				</div>
+				<div className="whatsapp-conversation-panel">
+					{ ! waId ? (
+						<div className="whatsapp-empty-state">
+							<span className="whatsapp-empty-state-icon">
+								💬
+							</span>
+							<p>
+								{ __(
+									'Select a conversation to view messages',
+									'arraycodes-order-notifications-woocommerce'
+								) }
+							</p>
+						</div>
 					) : (
 						<>
-							<Icon
-								icon={arrowLeft}
-								size={36}
-								onClick={closeViewMessage}
-								className="back-view-message-icon"
-							/>
-							<table className="wp-list-table widefat fixed striped table-view-list response-messages-table">
-								<thead>
-									{fields.whatsapp_received_messages_by_id
-										.length > 0 &&
-										fields.whatsapp_received_messages_by_id.map(
-											(message, index) => (
-												<tr key={index}>
-													<td
-														colSpan={2}
-														align={'center'}
-													>
-														{message.user_name}
-														{' - '}
-														<ExternalLink
-															href={
-																'https://wa.me/' +
-																message.wa_id
-															}
-														>
-															{message.wa_id}
-														</ExternalLink>
-													</td>
-												</tr>
-											)
-										)[0]}
-								</thead>
-							</table>
-							<div className="div-message">
-								{fields.whatsapp_received_messages_by_id.map(
-									// eslint-disable-next-line @typescript-eslint/no-unused-vars
-									(message, index) => (
-										// eslint-disable-next-line react/jsx-key
-										<div
-											className={
-												message.sender_type === 'system'
-													? 'box-message system'
-													: 'box-message user'
-											}
-											key={index}
-										>
-											<div className="div-message-text">
-												{message.reaction && (
-													<div className="div-message-reaction">
-														{message.reaction}
-													</div>
-												)}
-												{message.message_type ===
-												'image' ? (
-													<img
-														src={message.message}
-														alt="User-submitted image"
-														style={{
-															maxWidth: '100%',
-															borderRadius: '5px',
-														}}
-														loading="lazy"
-													/>
-												) : message.message_type ===
-												  'audio' ? (
-													<audio
-														controls
-														style={{
-															maxWidth: '100%',
-														}}
-													>
-														<source
-															src={
-																message.message
-															}
-															type="audio/ogg"
-														/>
-													</audio>
-												) : message.message_type ===
-												  'video' ? (
-													<video
-														controls
-														style={{
-															maxWidth: '100%',
-															borderRadius: '5px',
-														}}
-													>
-														<source
-															src={
-																message.message
-															}
-															type="video/mp4"
-														/>
-													</video>
-												) : message.message_type ===
-												  'document' ? (
-													<a
-														href={message.message}
-														target="_blank"
-														rel="noreferrer"
-														style={{
-															display: 'flex',
-															alignItems:
-																'center',
-															gap: '6px',
-															textDecoration:
-																'none',
-														}}
-													>
-														<span
-															style={{
-																fontSize:
-																	'20px',
-															}}
-														>
-															📄
-														</span>
-														<span>
-															{message.message
-																.split('/')
-																.pop()}
-														</span>
-													</a>
-												) : (
-													message.message
-												)}
-											</div>
-											<span>
-												{new Intl.DateTimeFormat(
-													'en-US',
-													{
-														dateStyle: 'short',
-														timeStyle: 'short',
-														hourCycle: 'h23',
-													}
-												)
-													.format(
-														new Date(
-															message.date_time
-														)
-													)
-													.replace(', ', ' - ')}
-												{message.sender_type ===
-													'system' && (
-													<div
-														className={
-															'whatsapp-checks status-' +
-															message.status
-														}
-													></div>
-												)}
-											</span>
-										</div>
-									)
-								)}
-							</div>
-							<div className={'response-chat'}>
+							{ isConversationLoading ? (
+								<div className="whatsapp-conversation-loading">
+									<Spinner
+										style={ {
+											height: 'calc(4px * 20)',
+											width: 'calc(4px * 20)',
+										} }
+									/>
+								</div>
+							) : (
 								<>
-									<div className="premium-function">
-										<span>
+									<div className="whatsapp-conversation-header">
+										<div className="whatsapp-avatar">
+											{ getInitials(
+												activeThreadHeader?.user_name,
+												waId
+											) }
+										</div>
+										<div className="whatsapp-conversation-header-info">
+											<span className="whatsapp-conversation-header-name">
+												{
+													activeThreadHeader?.user_name
+												}
+											</span>
 											<ExternalLink
-												href="https://woocommerce.com/products/notifications-with-whatsapp/"
-												className="link-premium-function"
+												href={ 'https://wa.me/' + waId }
 											>
-												Unlock with Premium
+												{ waId }
 											</ExternalLink>
-										</span>
-										<TextareaControl
-											__nextHasNoMarginBottom
-											value={responseMessage}
-											onChange={handleChange}
-											rows={2}
-											label={__(
-												'Enter your message',
-												'arraycodes-order-notifications-woocommerce'
-											)}
-											disabled
-										/>
-										<Button
-											onClick={() =>
-												handleSentResponseMessage(
-													responseMessage
-												)
-											}
-											variant="secondary"
-											disabled
-										>
-											{isSenting ? (
-												<>
-													<Spinner />
-													{__(
-														'Senting',
-														'arraycodes-order-notifications-woocommerce'
-													)}
-												</>
-											) : (
-												__(
-													'Sent',
+										</div>
+										<div className="whatsapp-conversation-header-actions">
+											<Button
+												icon={ comment }
+												iconSize={ 26 }
+												label={ __(
+													'Messages',
 													'arraycodes-order-notifications-woocommerce'
-												)
-											)}
-										</Button>
+												) }
+												showTooltip
+												onClick={ () =>
+													setActiveConversationView(
+														'chat'
+													)
+												}
+												className={
+													'whatsapp-header-action-icon' +
+													( activeConversationView ===
+													'chat'
+														? ' is-active'
+														: '' )
+												}
+											/>
+											<Button
+												icon={ receipt }
+												iconSize={ 26 }
+												label={ __(
+													'Orders',
+													'arraycodes-order-notifications-woocommerce'
+												) }
+												showTooltip
+												onClick={ () =>
+													setActiveConversationView(
+														'orders'
+													)
+												}
+												className={
+													'whatsapp-header-action-icon' +
+													( activeConversationView ===
+													'orders'
+														? ' is-active'
+														: '' )
+												}
+											/>
+											<Button
+												icon={ close }
+												iconSize={ 26 }
+												label={ __(
+													'Close',
+													'arraycodes-order-notifications-woocommerce'
+												) }
+												showTooltip
+												onClick={ closeViewMessage }
+												className="whatsapp-close-icon"
+											/>
+										</div>
 									</div>
+									{ activeConversationView === 'orders' ? (
+										<div className="whatsapp-orders-view">
+											{ renderOrdersContent() }
+										</div>
+									) : (
+										<>
+											{ isLoadingThread ? (
+												<Spinner
+													style={ {
+														height: 'calc(4px * 20)',
+														width: 'calc(4px * 20)',
+													} }
+												/>
+											) : (
+												<div
+													className="div-message"
+													ref={
+														messagesContainerRef
+													}
+												>
+													{ fields.whatsapp_received_messages_by_id.map(
+														// eslint-disable-next-line @typescript-eslint/no-unused-vars
+														( message, index ) => (
+															// eslint-disable-next-line react/jsx-key
+															<div
+																className={
+																	message.sender_type ===
+																	'system'
+																		? 'box-message system'
+																		: 'box-message user'
+																}
+																key={ index }
+															>
+																<div className="div-message-text">
+																	{ message.reaction && (
+																		<div className="div-message-reaction">
+																			{
+																				message.reaction
+																			}
+																		</div>
+																	) }
+																	{ message.message_type ===
+																	'image' ? (
+																		<img
+																			src={
+																				message.message
+																			}
+																			alt="User-submitted"
+																			style={ {
+																				maxWidth:
+																					'100%',
+																				borderRadius:
+																					'5px',
+																			} }
+																			loading="lazy"
+																		/>
+																	) : message.message_type ===
+																	  'audio' ? (
+																		<audio
+																			controls
+																			style={ {
+																				maxWidth:
+																					'100%',
+																			} }
+																		>
+																			<source
+																				src={
+																					message.message
+																				}
+																				type="audio/ogg"
+																			/>
+																		</audio>
+																	) : message.message_type ===
+																	  'video' ? (
+																		<video
+																			controls
+																			style={ {
+																				maxWidth:
+																					'100%',
+																				borderRadius:
+																					'5px',
+																			} }
+																		>
+																			<source
+																				src={
+																					message.message
+																				}
+																				type="video/mp4"
+																			/>
+																		</video>
+																	) : message.message_type ===
+																	  'document' ? (
+																		<a
+																			href={
+																				message.message
+																			}
+																			target="_blank"
+																			rel="noreferrer"
+																			style={ {
+																				display:
+																					'flex',
+																				alignItems:
+																					'center',
+																				gap: '6px',
+																				textDecoration:
+																					'none',
+																			} }
+																		>
+																			<span
+																				style={ {
+																					fontSize:
+																						'20px',
+																				} }
+																			>
+																				📄
+																			</span>
+																			<span>
+																				{ message.message
+																					.split(
+																						'/'
+																					)
+																					.pop() }
+																			</span>
+																		</a>
+																	) : (
+																		message.message
+																	) }
+																</div>
+																<span>
+																	{ new Intl.DateTimeFormat(
+																		'en-US',
+																		{
+																			dateStyle:
+																				'short',
+																			timeStyle:
+																				'short',
+																			hourCycle:
+																				'h23',
+																		}
+																	)
+																		.format(
+																			new Date(
+																				message.date_time.replace(
+																					' ',
+																					'T'
+																				) +
+																					'Z'
+																			)
+																		)
+																		.replace(
+																			', ',
+																			' - '
+																		) }
+																	{ message.sender_type ===
+																		'system' && (
+																		<div
+																			className={
+																				'whatsapp-checks status-' +
+																				message.status
+																			}
+																		></div>
+																	) }
+																</span>
+															</div>
+														)
+													) }
+												</div>
+											) }
+											<div className={ 'response-chat' }>
+												<div className="premium-function">
+													<span>
+														<ExternalLink
+															href="https://woocommerce.com/products/notifications-with-whatsapp/"
+															className="link-premium-function"
+														>
+															Unlock with Premium
+														</ExternalLink>
+													</span>
+													<TextareaControl
+														__nextHasNoMarginBottom
+														rows={ 2 }
+														label={ __(
+															'Enter your message',
+															'arraycodes-order-notifications-woocommerce'
+														) }
+														disabled
+													/>
+													<Button variant="secondary" disabled>
+														{ __(
+															'Send',
+															'arraycodes-order-notifications-woocommerce'
+														) }
+													</Button>
+												</div>
+											</div>
+										</>
+									) }
 								</>
-							</div>
+							) }
 						</>
-					)}
-				</>
-			)}
+					) }
+				</div>
+			</div>
 		</div>
 	);
 };

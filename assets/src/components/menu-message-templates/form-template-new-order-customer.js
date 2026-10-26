@@ -16,6 +16,24 @@ import { useCallback, useEffect, useState } from '@wordpress/element';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { store as noticesStore } from '@wordpress/notices';
 import AddVariableModal from './add-variable-modal';
+import MessagePreview from './message-preview';
+
+const SYNCED_SNAPSHOT_FIELDS = [
+	'whatsapp_template_new_order_customer_name',
+	'whatsapp_template_new_order_customer_language',
+	'whatsapp_template_new_order_customer_header',
+	'whatsapp_template_new_order_customer_header_type',
+	'whatsapp_template_new_order_customer_footer',
+	'whatsapp_template_new_order_customer_body',
+];
+
+const buildSyncedSnapshot = ( sourceFields ) => {
+	const canonical = {};
+	SYNCED_SNAPSHOT_FIELDS.forEach( ( key ) => {
+		canonical[ key ] = sourceFields[ key ] ?? '';
+	} );
+	return JSON.stringify( canonical );
+};
 
 const PageFormTemplateNewOrderCustomer = () => {
 	const { createSuccessNotice, createErrorNotice } =
@@ -127,6 +145,66 @@ const PageFormTemplateNewOrderCustomer = () => {
 	};
 
 	const headerType = fields.whatsapp_template_new_order_customer_header_type;
+
+	const getSyncBadge = ( statusMeta, syncedSnapshot, currentFields ) => {
+		if ( ! statusMeta ) {
+			return null;
+		}
+
+		if ( statusMeta === 'REMOVED' ) {
+			return {
+				label: __(
+					'Removed from Meta - send again',
+					'arraycodes-order-notifications-woocommerce'
+				),
+				background: '#f0f0f1',
+				border: '#787c82',
+				color: '#1d2327',
+			};
+		}
+
+		// No baseline recorded yet (template created before this feature existed) — trust the
+		// Meta status instead of assuming unsynced with no evidence of divergence.
+		const isSynced =
+			! syncedSnapshot ||
+			buildSyncedSnapshot( currentFields ) === syncedSnapshot;
+
+		if ( ! isSynced ) {
+			return {
+				label: __( 'Unsent changes', 'arraycodes-order-notifications-woocommerce' ),
+				background: '#f0f0f1',
+				border: '#c3c4c7',
+				color: '#50575e',
+			};
+		}
+
+		const statusColors = {
+			APPROVED: {
+				background: '#edfaef',
+				border: '#00a32a',
+				color: '#00560c',
+			},
+			PENDING: {
+				background: '#fcf0d3',
+				border: '#f0b429',
+				color: '#7d4e00',
+			},
+			REJECTED: {
+				background: '#fcf0f1',
+				border: '#e65054',
+				color: '#8a1f24',
+			},
+		};
+
+		return {
+			label: statusMeta,
+			...( statusColors[ statusMeta ] ?? {
+				background: '#f0f0f1',
+				border: '#c3c4c7',
+				color: '#50575e',
+			} ),
+		};
+	};
 
 	const handleSave = async () => {
 		try {
@@ -374,6 +452,18 @@ const PageFormTemplateNewOrderCustomer = () => {
 		}
 	};
 
+	const previewButtons = [];
+	if (
+		fields.whatsapp_template_new_order_customer_body.includes(
+			'{{couponCode}}'
+		)
+	) {
+		previewButtons.push( {
+			label: __( 'Copy code', 'arraycodes-order-notifications-woocommerce' ),
+			icon: 'copy',
+		} );
+	}
+
 	return (
 		<div className="my-gutenberg-form">
 			<SectionHeader
@@ -452,9 +542,41 @@ const PageFormTemplateNewOrderCustomer = () => {
 												<Spinner />
 											) : (
 												<>
-													{
-														fields.whatsapp_template_new_order_customer_status
-													}
+													{ ( () => {
+														const syncBadge =
+															getSyncBadge(
+																fields.whatsapp_template_new_order_customer_status,
+																fields.whatsapp_template_new_order_customer_synced_hash,
+																fields
+															);
+
+														if ( ! syncBadge ) {
+															return null;
+														}
+
+														return (
+															<div
+																style={ {
+																	padding:
+																		'4px 8px',
+																	backgroundColor:
+																		syncBadge.background,
+																	border: `1px solid ${ syncBadge.border }`,
+																	borderRadius:
+																		'4px',
+																	fontSize:
+																		'12px',
+																	color: syncBadge.color,
+																	display:
+																		'inline-block',
+																} }
+															>
+																{
+																	syncBadge.label
+																}
+															</div>
+														);
+													} )() }
 													{ fields.whatsapp_template_new_order_customer_category ===
 														'MARKETING' && (
 														<div
@@ -553,7 +675,7 @@ const PageFormTemplateNewOrderCustomer = () => {
 																</>
 															) : (
 																__(
-																	'Update from API',
+																	'Update to API',
 																	'arraycodes-order-notifications-woocommerce'
 																)
 															) }
@@ -579,7 +701,7 @@ const PageFormTemplateNewOrderCustomer = () => {
 																</>
 															) : (
 																__(
-																	'Exclude from API',
+																	'Delete from API',
 																	'arraycodes-order-notifications-woocommerce'
 																)
 															) }
@@ -610,477 +732,496 @@ const PageFormTemplateNewOrderCustomer = () => {
 						</>
 					) : (
 						<>
-							<div className="form-fields">
-								<TextControl
-									__next40pxDefaultSize
-									__nextHasNoMarginBottom
-									disabled={ isHaveId }
-									label={ __(
-										'Name',
-										'arraycodes-order-notifications-woocommerce'
-									) }
-									value={
-										fields.whatsapp_template_new_order_customer_name
-									}
-									onChange={ ( newValue ) =>
-										handleChange(
-											newValue,
-											'whatsapp_template_new_order_customer_name'
-										)
-									}
-									help={ __(
-										'Name your message template',
-										'arraycodes-order-notifications-woocommerce'
-									) }
-								/>
-								<SelectControl
-									__nextHasNoMarginBottom
-									__next40pxDefaultSize
-									disabled={ isHaveId }
-									label={ __(
-										'Languages',
-										'arraycodes-order-notifications-woocommerce'
-									) }
-									value={
-										fields.whatsapp_template_new_order_customer_language
-									}
-									onChange={ ( newValue ) =>
-										handleChange(
-											newValue,
-											'whatsapp_template_new_order_customer_language'
-										)
-									}
-									options={ [
-										{
-											label: 'Afrikaans',
-											value: 'af',
-										},
-										{
-											label: 'Albanian',
-											value: 'sq',
-										},
-										{
-											label: 'Arabic',
-											value: 'ar',
-										},
-										{
-											label: 'Azerbaijani',
-											value: 'az',
-										},
-										{
-											label: 'Bengali',
-											value: 'bn',
-										},
-										{
-											label: 'Bulgarian',
-											value: 'bg',
-										},
-										{
-											label: 'Catalan',
-											value: 'ca',
-										},
-										{
-											label: 'Chinese (CHN)',
-											value: 'zh_CN',
-										},
-										{
-											label: 'Chinese (HKG)',
-											value: 'zh_HK',
-										},
-										{
-											label: 'Chinese (TAI)',
-											value: 'zh_TW',
-										},
-										{
-											label: 'Croatian',
-											value: 'hr',
-										},
-										{
-											label: 'Czech',
-											value: 'cs',
-										},
-										{
-											label: 'Danish',
-											value: 'da',
-										},
-										{
-											label: 'Dutch',
-											value: 'nl',
-										},
-										{
-											label: 'English',
-											value: 'en',
-										},
-										{
-											label: 'English (UK)',
-											value: 'en_GB',
-										},
-										{
-											label: 'English (US)',
-											value: 'en_US',
-										},
-										{
-											label: 'Estonian',
-											value: 'et',
-										},
-										{
-											label: 'Filipino',
-											value: 'fil',
-										},
-										{
-											label: 'Finnish',
-											value: 'fi',
-										},
-										{
-											label: 'French',
-											value: 'fr',
-										},
-										{
-											label: 'Georgian',
-											value: 'ka',
-										},
-										{
-											label: 'German',
-											value: 'de',
-										},
-										{
-											label: 'Greek',
-											value: 'el',
-										},
-										{
-											label: 'Gujarati',
-											value: 'gu',
-										},
-										{
-											label: 'Hausa',
-											value: 'ha',
-										},
-										{
-											label: 'Hebrew',
-											value: 'he',
-										},
-										{
-											label: 'Hindi',
-											value: 'hi',
-										},
-										{
-											label: 'Hungarian',
-											value: 'hu',
-										},
-										{
-											label: 'Indonesian',
-											value: 'id',
-										},
-										{
-											label: 'Irish',
-											value: 'ga',
-										},
-										{
-											label: 'Italian',
-											value: 'it',
-										},
-										{
-											label: 'Japanese',
-											value: 'ja',
-										},
-										{
-											label: 'Kannada',
-											value: 'kn',
-										},
-										{
-											label: 'Kazakh',
-											value: 'kk',
-										},
-										{
-											label: 'Kinyarwanda',
-											value: 'rw_RW',
-										},
-										{
-											label: 'Korean',
-											value: 'ko',
-										},
-										{
-											label: 'Kyrgyz (Kyrgyzstan)',
-											value: 'ky_KG',
-										},
-										{
-											label: 'Lao',
-											value: 'lo',
-										},
-										{
-											label: 'Latvian',
-											value: 'lv',
-										},
-										{
-											label: 'Lithuanian',
-											value: 'lt',
-										},
-										{
-											label: 'Macedonian',
-											value: 'mk',
-										},
-										{
-											label: 'Malay',
-											value: 'ms',
-										},
-										{
-											label: 'Malayalam',
-											value: 'ml',
-										},
-										{
-											label: 'Marathi',
-											value: 'mr',
-										},
-										{
-											label: 'Norwegian',
-											value: 'nb',
-										},
-										{
-											label: 'Persian',
-											value: 'fa',
-										},
-										{
-											label: 'Polish',
-											value: 'pl',
-										},
-										{
-											label: 'Portuguese (BR)',
-											value: 'pt_BR',
-										},
-										{
-											label: 'Portuguese (POR)',
-											value: 'pt_PT',
-										},
-										{
-											label: 'Punjabi',
-											value: 'pa',
-										},
-										{
-											label: 'Romanian',
-											value: 'ro',
-										},
-										{
-											label: 'Russian',
-											value: 'ru',
-										},
-										{
-											label: 'Serbian',
-											value: 'sr',
-										},
-										{
-											label: 'Slovak',
-											value: 'sk',
-										},
-										{
-											label: 'Slovenian',
-											value: 'sl',
-										},
-										{
-											label: 'Spanish',
-											value: 'es',
-										},
-										{
-											label: 'Spanish (ARG)',
-											value: 'es_AR',
-										},
-										{
-											label: 'Spanish (SPA)',
-											value: 'es_ES',
-										},
-										{
-											label: 'Spanish (MEX)',
-											value: 'es_MX',
-										},
-										{
-											label: 'Swahili',
-											value: 'sw',
-										},
-										{
-											label: 'Swedish',
-											value: 'sv',
-										},
-										{
-											label: 'Tamil',
-											value: 'ta',
-										},
-										{
-											label: 'Telugu',
-											value: 'te',
-										},
-										{
-											label: 'Thai',
-											value: 'th',
-										},
-										{
-											label: 'Turkish',
-											value: 'tr',
-										},
-										{
-											label: 'Ukrainian',
-											value: 'uk',
-										},
-										{
-											label: 'Urdu',
-											value: 'ur',
-										},
-										{
-											label: 'Uzbek',
-											value: 'uz',
-										},
-										{
-											label: 'Vietnamese',
-											value: 'vi',
-										},
-										{
-											label: 'Zulu',
-											value: 'zu',
-										},
-									] }
-									help={ __(
-										'Choose languages for your message template. You can delete or add more languages later',
-										'arraycodes-order-notifications-woocommerce'
-									) }
-								/>
-								<SelectControl
-									__nextHasNoMarginBottom
-									__next40pxDefaultSize
-									label={ __(
-										'Header Type',
-										'arraycodes-order-notifications-woocommerce'
-									) }
-									value={
-										fields.whatsapp_template_new_order_customer_header_type
-									}
-									onChange={ ( newValue ) =>
-										handleChange(
-											newValue,
-											'whatsapp_template_new_order_customer_header_type'
-										)
-									}
-									options={ [
-										{
-											label: 'None',
-											value: 'none',
-										},
-										{
-											label: 'Text',
-											value: 'text',
-										},
-										{
-											label: 'Image',
-											value: 'image',
-										},
-									] }
-								/>
-								<TextControl
-									__next40pxDefaultSize
-									__nextHasNoMarginBottom
-									label={ __(
-										'Header (Optional)',
-										'arraycodes-order-notifications-woocommerce'
-									) }
-									value={
-										fields.whatsapp_template_new_order_customer_header
-									}
-									onChange={ ( newValue ) =>
-										handleChange(
-											newValue,
-											'whatsapp_template_new_order_customer_header'
-										)
-									}
-									help={ getHeaderHelp( headerType ) }
-									className="components-base-control-bottom-minus-active"
-								/>
-								<TextControl
-									__next40pxDefaultSize
-									__nextHasNoMarginBottom
-									label={ __(
-										'Footer (Optional)',
-										'arraycodes-order-notifications-woocommerce'
-									) }
-									value={
-										fields.whatsapp_template_new_order_customer_footer
-									}
-									onChange={ ( newValue ) =>
-										handleChange(
-											newValue,
-											'whatsapp_template_new_order_customer_footer'
-										)
-									}
-									help={ __(
-										'Add a short line of text to the bottom of your message template',
-										'arraycodes-order-notifications-woocommerce'
-									) }
-								/>
-								<TextareaControl
-									__nextHasNoMarginBottom
-									label={ __(
-										'Body',
-										'arraycodes-order-notifications-woocommerce'
-									) }
-									value={
-										fields.whatsapp_template_new_order_customer_body
-									}
-									onChange={ ( newValue ) =>
-										handleChange(
-											newValue,
-											'whatsapp_template_new_order_customer_body'
-										)
-									}
-									rows={ 10 }
-									help={ __(
-										"Enter the text for your message in the language you've selected",
-										'arraycodes-order-notifications-woocommerce'
-									) }
-								/>
-								<div className="add-variable">
-									<Button
-										variant="tertiary"
-										onClick={ openVariableModal }
-									>
-										{ __(
-											'Add variable',
+							<div className="form-fields-with-preview">
+								<div className="form-fields">
+									<TextControl
+										__next40pxDefaultSize
+										__nextHasNoMarginBottom
+										disabled={ isHaveId }
+										label={ __(
+											'Name',
 											'arraycodes-order-notifications-woocommerce'
 										) }
-									</Button>
-									<AddVariableModal
-										isOpen={ isModalVariableOpen }
-										onClose={ closeVariableModal }
-										onSelectVariable={ handleSelectVariableFromParent }
-									/>
-								</div>
-
-								<div className="form-buttons">
-									<Button
-										onClick={ closeCreateMessage }
-										variant="secondary"
-									>
-										{ __(
-											'Cancel',
-											'arraycodes-order-notifications-woocommerce'
-										) }
-									</Button>
-
-									<Button
-										onClick={ handleSave }
-										variant="primary"
-										disabled={ isSaving }
-									>
-										{ isSaving ? (
-											<>
-												<Spinner />
-												{ __(
-													'Saving',
-													'arraycodes-order-notifications-woocommerce'
-												) }
-											</>
-										) : (
-											__(
-												'Save',
-												'arraycodes-order-notifications-woocommerce'
+										value={
+											fields.whatsapp_template_new_order_customer_name
+										}
+										onChange={ ( newValue ) =>
+											handleChange(
+												newValue,
+												'whatsapp_template_new_order_customer_name'
 											)
+										}
+										help={ __(
+											'Name your message template',
+											'arraycodes-order-notifications-woocommerce'
 										) }
-									</Button>
+									/>
+									<SelectControl
+										__nextHasNoMarginBottom
+										__next40pxDefaultSize
+										disabled={ isHaveId }
+										label={ __(
+											'Languages',
+											'arraycodes-order-notifications-woocommerce'
+										) }
+										value={
+											fields.whatsapp_template_new_order_customer_language
+										}
+										onChange={ ( newValue ) =>
+											handleChange(
+												newValue,
+												'whatsapp_template_new_order_customer_language'
+											)
+										}
+										options={ [
+											{
+												label: 'Afrikaans',
+												value: 'af',
+											},
+											{
+												label: 'Albanian',
+												value: 'sq',
+											},
+											{
+												label: 'Arabic',
+												value: 'ar',
+											},
+											{
+												label: 'Azerbaijani',
+												value: 'az',
+											},
+											{
+												label: 'Bengali',
+												value: 'bn',
+											},
+											{
+												label: 'Bulgarian',
+												value: 'bg',
+											},
+											{
+												label: 'Catalan',
+												value: 'ca',
+											},
+											{
+												label: 'Chinese (CHN)',
+												value: 'zh_CN',
+											},
+											{
+												label: 'Chinese (HKG)',
+												value: 'zh_HK',
+											},
+											{
+												label: 'Chinese (TAI)',
+												value: 'zh_TW',
+											},
+											{
+												label: 'Croatian',
+												value: 'hr',
+											},
+											{
+												label: 'Czech',
+												value: 'cs',
+											},
+											{
+												label: 'Danish',
+												value: 'da',
+											},
+											{
+												label: 'Dutch',
+												value: 'nl',
+											},
+											{
+												label: 'English',
+												value: 'en',
+											},
+											{
+												label: 'English (UK)',
+												value: 'en_GB',
+											},
+											{
+												label: 'English (US)',
+												value: 'en_US',
+											},
+											{
+												label: 'Estonian',
+												value: 'et',
+											},
+											{
+												label: 'Filipino',
+												value: 'fil',
+											},
+											{
+												label: 'Finnish',
+												value: 'fi',
+											},
+											{
+												label: 'French',
+												value: 'fr',
+											},
+											{
+												label: 'Georgian',
+												value: 'ka',
+											},
+											{
+												label: 'German',
+												value: 'de',
+											},
+											{
+												label: 'Greek',
+												value: 'el',
+											},
+											{
+												label: 'Gujarati',
+												value: 'gu',
+											},
+											{
+												label: 'Hausa',
+												value: 'ha',
+											},
+											{
+												label: 'Hebrew',
+												value: 'he',
+											},
+											{
+												label: 'Hindi',
+												value: 'hi',
+											},
+											{
+												label: 'Hungarian',
+												value: 'hu',
+											},
+											{
+												label: 'Indonesian',
+												value: 'id',
+											},
+											{
+												label: 'Irish',
+												value: 'ga',
+											},
+											{
+												label: 'Italian',
+												value: 'it',
+											},
+											{
+												label: 'Japanese',
+												value: 'ja',
+											},
+											{
+												label: 'Kannada',
+												value: 'kn',
+											},
+											{
+												label: 'Kazakh',
+												value: 'kk',
+											},
+											{
+												label: 'Kinyarwanda',
+												value: 'rw_RW',
+											},
+											{
+												label: 'Korean',
+												value: 'ko',
+											},
+											{
+												label: 'Kyrgyz (Kyrgyzstan)',
+												value: 'ky_KG',
+											},
+											{
+												label: 'Lao',
+												value: 'lo',
+											},
+											{
+												label: 'Latvian',
+												value: 'lv',
+											},
+											{
+												label: 'Lithuanian',
+												value: 'lt',
+											},
+											{
+												label: 'Macedonian',
+												value: 'mk',
+											},
+											{
+												label: 'Malay',
+												value: 'ms',
+											},
+											{
+												label: 'Malayalam',
+												value: 'ml',
+											},
+											{
+												label: 'Marathi',
+												value: 'mr',
+											},
+											{
+												label: 'Norwegian',
+												value: 'nb',
+											},
+											{
+												label: 'Persian',
+												value: 'fa',
+											},
+											{
+												label: 'Polish',
+												value: 'pl',
+											},
+											{
+												label: 'Portuguese (BR)',
+												value: 'pt_BR',
+											},
+											{
+												label: 'Portuguese (POR)',
+												value: 'pt_PT',
+											},
+											{
+												label: 'Punjabi',
+												value: 'pa',
+											},
+											{
+												label: 'Romanian',
+												value: 'ro',
+											},
+											{
+												label: 'Russian',
+												value: 'ru',
+											},
+											{
+												label: 'Serbian',
+												value: 'sr',
+											},
+											{
+												label: 'Slovak',
+												value: 'sk',
+											},
+											{
+												label: 'Slovenian',
+												value: 'sl',
+											},
+											{
+												label: 'Spanish',
+												value: 'es',
+											},
+											{
+												label: 'Spanish (ARG)',
+												value: 'es_AR',
+											},
+											{
+												label: 'Spanish (SPA)',
+												value: 'es_ES',
+											},
+											{
+												label: 'Spanish (MEX)',
+												value: 'es_MX',
+											},
+											{
+												label: 'Swahili',
+												value: 'sw',
+											},
+											{
+												label: 'Swedish',
+												value: 'sv',
+											},
+											{
+												label: 'Tamil',
+												value: 'ta',
+											},
+											{
+												label: 'Telugu',
+												value: 'te',
+											},
+											{
+												label: 'Thai',
+												value: 'th',
+											},
+											{
+												label: 'Turkish',
+												value: 'tr',
+											},
+											{
+												label: 'Ukrainian',
+												value: 'uk',
+											},
+											{
+												label: 'Urdu',
+												value: 'ur',
+											},
+											{
+												label: 'Uzbek',
+												value: 'uz',
+											},
+											{
+												label: 'Vietnamese',
+												value: 'vi',
+											},
+											{
+												label: 'Zulu',
+												value: 'zu',
+											},
+										] }
+										help={ __(
+											'Choose languages for your message template. You can delete or add more languages later',
+											'arraycodes-order-notifications-woocommerce'
+										) }
+									/>
+									<SelectControl
+										__nextHasNoMarginBottom
+										__next40pxDefaultSize
+										label={ __(
+											'Header Type',
+											'arraycodes-order-notifications-woocommerce'
+										) }
+										value={
+											fields.whatsapp_template_new_order_customer_header_type
+										}
+										onChange={ ( newValue ) =>
+											handleChange(
+												newValue,
+												'whatsapp_template_new_order_customer_header_type'
+											)
+										}
+										options={ [
+											{
+												label: 'None',
+												value: 'none',
+											},
+											{
+												label: 'Text',
+												value: 'text',
+											},
+											{
+												label: 'Image',
+												value: 'image',
+											},
+										] }
+									/>
+									<TextControl
+										__next40pxDefaultSize
+										__nextHasNoMarginBottom
+										label={ __(
+											'Header (Optional)',
+											'arraycodes-order-notifications-woocommerce'
+										) }
+										value={
+											fields.whatsapp_template_new_order_customer_header
+										}
+										onChange={ ( newValue ) =>
+											handleChange(
+												newValue,
+												'whatsapp_template_new_order_customer_header'
+											)
+										}
+										help={ getHeaderHelp( headerType ) }
+										className="components-base-control-bottom-minus-active"
+									/>
+									<TextControl
+										__next40pxDefaultSize
+										__nextHasNoMarginBottom
+										label={ __(
+											'Footer (Optional)',
+											'arraycodes-order-notifications-woocommerce'
+										) }
+										value={
+											fields.whatsapp_template_new_order_customer_footer
+										}
+										onChange={ ( newValue ) =>
+											handleChange(
+												newValue,
+												'whatsapp_template_new_order_customer_footer'
+											)
+										}
+										help={ __(
+											'Add a short line of text to the bottom of your message template',
+											'arraycodes-order-notifications-woocommerce'
+										) }
+									/>
+									<TextareaControl
+										__nextHasNoMarginBottom
+										label={ __(
+											'Body',
+											'arraycodes-order-notifications-woocommerce'
+										) }
+										value={
+											fields.whatsapp_template_new_order_customer_body
+										}
+										onChange={ ( newValue ) =>
+											handleChange(
+												newValue,
+												'whatsapp_template_new_order_customer_body'
+											)
+										}
+										rows={ 10 }
+										help={ __(
+											"Enter the text for your message in the language you've selected",
+											'arraycodes-order-notifications-woocommerce'
+										) }
+									/>
+									<div className="add-variable">
+										<Button
+											variant="tertiary"
+											onClick={ openVariableModal }
+										>
+											{ __(
+												'Add variable',
+												'arraycodes-order-notifications-woocommerce'
+											) }
+										</Button>
+										<AddVariableModal
+											isOpen={ isModalVariableOpen }
+											onClose={ closeVariableModal }
+											onSelectVariable={
+												handleSelectVariableFromParent
+											}
+										/>
+									</div>
+
+									<div className="form-buttons">
+										<Button
+											onClick={ closeCreateMessage }
+											variant="secondary"
+										>
+											{ __(
+												'Cancel',
+												'arraycodes-order-notifications-woocommerce'
+											) }
+										</Button>
+
+										<Button
+											onClick={ handleSave }
+											variant="primary"
+											disabled={ isSaving }
+										>
+											{ isSaving ? (
+												<>
+													<Spinner />
+													{ __(
+														'Saving',
+														'arraycodes-order-notifications-woocommerce'
+													) }
+												</>
+											) : (
+												__(
+													'Save',
+													'arraycodes-order-notifications-woocommerce'
+												)
+											) }
+										</Button>
+									</div>
+								</div>
+								<div className="form-fields-preview">
+									<MessagePreview
+										headerType={ headerType }
+										header={
+											fields.whatsapp_template_new_order_customer_header
+										}
+										body={
+											fields.whatsapp_template_new_order_customer_body
+										}
+										footer={
+											fields.whatsapp_template_new_order_customer_footer
+										}
+										buttons={ previewButtons }
+									/>
 								</div>
 							</div>
 						</>

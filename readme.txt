@@ -3,7 +3,7 @@ Contributors: arraycodes, heitor_tito
 Donate link: https://array.codes
 Tags: notifications, whatsapp, woocommerce, order, sms
 Requires at least: 6.2
-Tested up to: 6.9
+Tested up to: 7.1
 Requires PHP: 7.4
 Stable tag: 1.0.0
 License: GPLv3 or later
@@ -85,6 +85,20 @@ Requirements: Node.js 20+ and npm 10+.
 For development with live reloading, use `npm run start` instead of `npm run build`.
 
 == Changelog ==
+= 1.1.0 - 2026-10-26 =
+* New: Live WhatsApp-style preview while editing the New Order messages
+* New: Sync status badge on the New Order messages, showing when local changes haven't been sent to Meta yet
+* New: Search by name or phone in Received Messages
+* New: Two-column WhatsApp-style layout for Received Messages, with the customer's orders shown inside the conversation
+* New: Quick reply button messages are now received and shown in Received Messages
+* Fix: Customer phone number now gets the country code from the billing country
+* Fix: Fatal error when a request to Meta failed with a network error
+* Fix: Phone number ID is validated against every number of the WhatsApp Business Account
+* Fix: Received messages are now saved with the time reported by WhatsApp
+* Fix: Deleting a message template from the API always failed with a security error
+* Fix: Critical error instead of a security error when a request had an invalid nonce
+* Support: Support -> WP 7.1.3 WC 11.2.1
+
 = 1.0.0 - 2026-04-10 =
 * First release
 * Support: Support -> WP 6.9.4 WC 10.6.2

@@ -59,8 +59,6 @@ const PageFormTemplateUpdateOrderStatusCustomer = () => {
 
 	const [ statusOrder, setStatusOrder ] = useState( null );
 
-	const [ showStatusOrder, setShowStatusOrder ] = useState( false );
-
 	const { getFields, isLoading, isLoadingStatus } = useSelect(
 		( select ) => ( {
 			getFields: select( 'shop-arraycodes-order-notifications-woocommerce' ).getState(),
@@ -101,19 +99,7 @@ const PageFormTemplateUpdateOrderStatusCustomer = () => {
 		window.location.reload();
 	};
 
-	const fetchFeatureFlag = async () => {
-		try {
-			const isEnabled = await apiFetch( {
-				path: '/arraycodes-order-notifications-woocommerce/v1/is-order-details-enabled',
-			} );
-			setShowStatusOrder( isEnabled === true );
-		} catch ( error ) {
-			console.error( error );
-		}
-	};
-
 	useEffect( () => {
-		fetchFeatureFlag();
 		if ( getFields ) {
 			const fetchedFields = getFields;
 			setFields( ( prevFields ) => ( {

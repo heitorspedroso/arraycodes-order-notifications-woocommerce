@@ -20,6 +20,19 @@ if ( ! class_exists( 'OrderSellerFacebookCommunicator' ) ) :
 	class OrderSellerFacebookCommunicator extends BaseOrderFacebookCommunicator {
 
 		/**
+		 * Fields considered when detecting whether the local template differs from what was last sent to Meta.
+		 *
+		 * @var array
+		 */
+		private const SYNCED_HASH_FIELDS = array(
+			'whatsapp_template_new_order_name',
+			'whatsapp_template_new_order_language',
+			'whatsapp_template_new_order_header',
+			'whatsapp_template_new_order_footer',
+			'whatsapp_template_new_order_body',
+		);
+
+		/**
 		 * The single instance of the class.
 		 *
 		 * @var OptionsCredentialsManager
@@ -97,6 +110,7 @@ if ( ! class_exists( 'OrderSellerFacebookCommunicator' ) ) :
 
 					if ($json_response_body->id) {
 						$this->update_status_new_order_seller( $json_response_body->id, $json_response_body->status );
+						$this->save_synced_hash( 'whatsapp_template_new_order_synced_hash', $this->compute_synced_snapshot( $fields, self::SYNCED_HASH_FIELDS ) );
 					}
 
 					return array('message' => $response_body, 'code' => 200);
@@ -153,6 +167,8 @@ if ( ! class_exists( 'OrderSellerFacebookCommunicator' ) ) :
 					if ($json_response_body->error) {
 						return array('message' => $json_response_body->error, 'code' => 200);
 					}
+
+					$this->save_synced_hash( 'whatsapp_template_new_order_synced_hash', $this->compute_synced_snapshot( $fields, self::SYNCED_HASH_FIELDS ) );
 
 					return array('message' => $response_body, 'code' => 200);
 				}
@@ -261,10 +277,12 @@ if ( ! class_exists( 'OrderSellerFacebookCommunicator' ) ) :
 
 						if ($json_response_body->error) {
 							$this->update_status_new_order_seller( '', '' );
-							return array('message' => $json_response_body->error, 'data'=> array('whatsapp_template_new_order_customer_id' => '','whatsapp_template_new_order_customer_status'=> 'REMOVED'), 'code' => 200);
+							return array('message' => $json_response_body->error, 'data'=> array('whatsapp_template_new_order_id' => '','whatsapp_template_new_order_status'=> 'REMOVED'), 'code' => 200);
 						}
 
-						return array( 'message' => 'ok', 'data'=> array('whatsapp_template_new_order_status'=> $json_response_body->status, 'whatsapp_template_new_order_category'=> $json_response_body->category ?? '') );
+						$synced_hash = $this->bootstrap_synced_hash_if_missing( $options_whatsapp_settings_new_order, self::SYNCED_HASH_FIELDS, 'whatsapp_template_new_order_synced_hash' );
+
+						return array( 'message' => 'ok', 'data'=> array('whatsapp_template_new_order_status'=> $json_response_body->status, 'whatsapp_template_new_order_category'=> $json_response_body->category ?? '', 'whatsapp_template_new_order_synced_hash'=> $synced_hash) );
 					}
 				}
 

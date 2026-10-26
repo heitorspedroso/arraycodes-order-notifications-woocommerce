@@ -179,7 +179,7 @@ class WhatsAppResponseHandler {
 				$profile_name = $contacts['profile']['name'];
 				$wa_id        = (int) $contacts['wa_id'];
 
-				if ( in_array( $messages['type'], [ 'text', 'image', 'audio', 'video', 'document', 'reaction' ], true ) ) {
+				if ( in_array( $messages['type'], [ 'text', 'button', 'image', 'audio', 'video', 'document', 'reaction' ], true ) ) {
 					$message_id = $messages['id'];
 					$timestamp  = $messages['timestamp'];
 
@@ -226,6 +226,10 @@ class WhatsAppResponseHandler {
 					if ( 'text' === $messages['type'] ) {
 						$content      = $messages['text']['body'];
 						$message_type = 'text';
+					} elseif ( 'button' === $messages['type'] ) {
+						// Quick reply button tapped on a template.
+						$content      = $messages['button']['text'] ?? '';
+						$message_type = 'button';
 					} elseif ( 'image' === $messages['type'] ) {
 						$media_id     = $messages['image']['id'];
 						$content      = $this->downloadWhatsAppMedia( $media_id, $wa_id, 'image' );
@@ -259,7 +263,7 @@ class WhatsAppResponseHandler {
 								'wa_id'           => $wa_id,
 								'message'         => $content,
 								'sender_type'     => 'user',
-								'date_time'       => gmdate( 'Y-m-d H:i:s' ),
+								'date_time'       => gmdate( 'Y-m-d H:i:s', (int) $timestamp ),
 								'message_type'    => $message_type,
 							],
 							'format' => [ '%s', '%d', '%d', '%s', '%s', '%s', '%s' ],

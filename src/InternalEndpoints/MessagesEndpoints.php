@@ -36,12 +36,56 @@ if ( ! class_exists( 'MessagesEndpoints' ) ) :
 			$params   = $request->get_params();
 			$page     = isset( $params['page'] ) ? (int) $params['page'] : 1;
 			$per_page = isset( $params['per_page'] ) ? (int) $params['per_page'] : 10;
+			$search   = isset( $params['search'] ) ? sanitize_text_field( $params['search'] ) : '';
 			$offset   = ( $page - 1 ) * $per_page;
 
 			$tableMessage = new TableMessage();
-			$messages     = $tableMessage->read_with_user_info( $offset, $per_page );
+			$messages     = $tableMessage->read_with_user_info( $offset, $per_page, $search );
 
 			return new \WP_REST_Response(array('result' => $messages), 200);
+		}
+
+		/**
+		 *  Get contact orders
+		 *
+		 */
+		public function get_contact_orders( $request): \WP_REST_Response {
+			$params = $request->get_params();
+			$wa_id  = isset( $params['wa_id'] ) ? sanitize_text_field( $params['wa_id'] ) : '';
+
+			if ('' === $wa_id) {
+				return new \WP_REST_Response(array('result' => array()), 200);
+			}
+
+			$orders = wc_get_orders( array(
+				'limit'        => -1,
+				'return'       => 'objects',
+				'orderby'      => 'date',
+				'order'        => 'DESC',
+				'meta_key'     => 'whatsapp_notification_wa_id',
+				'meta_value'   => $wa_id,
+				'meta_compare' => '=',
+			) );
+
+			$formatted_orders = array();
+
+			foreach ($orders as $order) {
+				$edit_url = method_exists($order, 'get_edit_order_url')
+					? $order->get_edit_order_url()
+					: admin_url('post.php?post=' . $order->get_id() . '&action=edit');
+
+				$formatted_orders[] = array(
+					'id' => $order->get_id(),
+					'order_number' => $order->get_order_number(),
+					'date' => $order->get_date_created() ? $order->get_date_created()->date('Y-m-d H:i:s') : '',
+					'status' => $order->get_status(),
+					'status_label' => wc_get_order_status_name($order->get_status()),
+					'total' => html_entity_decode(wp_strip_all_tags(wc_price($order->get_total(), array('currency' => $order->get_currency()))), ENT_QUOTES, 'UTF-8'),
+					'edit_url' => $edit_url,
+				);
+			}
+
+			return new \WP_REST_Response(array('result' => $formatted_orders), 200);
 		}
 
 		/**

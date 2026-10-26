@@ -26,6 +26,9 @@ import PageStockNotifications from '../menu-stock-notifications/form-stock-notif
 import PageFormTemplateOutOfStockCustomer from '../menu-stock-notifications/form-template-out-of-stock';
 import PageFormTemplateBackInStockCustomer from '../menu-stock-notifications/form-template-back-in-stock';
 import PageFormTemplateReviewNotificationCustomer from '../menu-review-notifications/form-template-review-notification';
+import PageFormContacts from '../menu-campaigns/form-contacts';
+import PageFormCampaigns from '../menu-campaigns/form-campaigns';
+import PageFormCampaignSettings from '../menu-campaigns/form-campaign-settings';
 import Coupon from '../menu-extra/coupon';
 import PageHelp from '../menu-extra/help';
 import About from '../menu-extra/about';
@@ -128,7 +131,12 @@ const AdminPage = () => {
 					{ activeNavItem === 'item-17' && (
 						<PageFormTemplateReviewNotificationCustomer />
 					) }
-				{ activeNavItem === 'item-14' && <Coupon /> }
+					{ activeNavItem === 'item-18' && <PageFormContacts /> }
+					{ activeNavItem === 'item-19' && <PageFormCampaigns /> }
+					{ activeNavItem === 'item-20' && (
+						<PageFormCampaignSettings />
+					) }
+					{ activeNavItem === 'item-14' && <Coupon /> }
 					{ activeNavItem === 'item-15' && <PageHelp /> }
 					{ activeNavItem === 'item-16' && <About /> }
 				</div>

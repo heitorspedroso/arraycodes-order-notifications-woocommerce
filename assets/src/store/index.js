@@ -33,6 +33,7 @@ const DEFAULT_STATE = {
 	whatsapp_received_messages: [],
 	whatsapp_total_received_messages: 0,
 	whatsapp_received_messages_by_id: [],
+	whatsapp_contact_orders: [],
 };
 
 const actions = {
@@ -128,6 +129,14 @@ const actions = {
 			type: 'SAVE_MESSAGES_BY_ID',
 			payload: {
 				...messages,
+			},
+		};
+	},
+	saveContactOrders( contactOrders ) {
+		return {
+			type: 'SAVE_CONTACT_ORDERS',
+			payload: {
+				...contactOrders,
 			},
 		};
 	},
@@ -246,6 +255,11 @@ const reducer = ( state = DEFAULT_STATE, action ) => {
 				...state,
 				...action.payload,
 			};
+		case 'SAVE_CONTACT_ORDERS':
+			return {
+				...state,
+				...action.payload,
+			};
 		case 'SAVE_NOTIFY_ME':
 			// console.log( 'reducer SAVE_NOTIFY_ME', state );
 			return {
@@ -332,6 +346,10 @@ const selectors = {
 	getMessagesById( state ) {
 		const { ...settings } = state;
 		// console.log('selectors',settings);
+		return settings;
+	},
+	getContactOrders( state ) {
+		const { ...settings } = state;
 		return settings;
 	},
 	getProductsNotifyMe( state ) {
@@ -515,11 +533,13 @@ const resolvers = {
 			}
 		};
 	},
-	getMessages( page, perPage, perPageKey ) {
+	getMessages( page, perPage, search, perPageKey ) {
 		return async ( { dispatch } ) => {
 			const messages = await apiFetch( {
 				method: 'GET',
-				path: `/arraycodes-order-notifications-woocommerce/v1/get-messages?page=${ page }&per_page=${ perPage }`,
+				path: `/arraycodes-order-notifications-woocommerce/v1/get-messages?page=${ page }&per_page=${ perPage }&search=${ encodeURIComponent(
+					search
+				) }`,
 			} );
 			// console.log( 'resolvers getMessages', messages.result );
 			if ( messages.result.messages ) {
@@ -541,6 +561,19 @@ const resolvers = {
 			if ( messages.result ) {
 				dispatch.saveMessagesById( {
 					whatsapp_received_messages_by_id: messages.result,
+				} );
+			}
+		};
+	},
+	getContactOrders( waId, perPageKey ) {
+		return async ( { dispatch } ) => {
+			const contactOrders = await apiFetch( {
+				method: 'GET',
+				path: `/arraycodes-order-notifications-woocommerce/v1/get-contact-orders?wa_id=${ waId }`,
+			} );
+			if ( contactOrders.result ) {
+				dispatch.saveContactOrders( {
+					whatsapp_contact_orders: contactOrders.result,
 				} );
 			}
 		};

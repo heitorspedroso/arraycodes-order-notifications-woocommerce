@@ -137,6 +137,7 @@ class AdminPageReact {
 			'whatsapp_template_new_order_category', 'whatsapp_template_new_order_name',
 			'whatsapp_template_new_order_language', 'whatsapp_template_new_order_customer_id',
 			'whatsapp_template_new_order_customer_status', 'whatsapp_template_new_order_customer_category',
+			'whatsapp_template_new_order_synced_hash', 'whatsapp_template_new_order_customer_synced_hash',
 			'whatsapp_template_new_order_customer_name', 'whatsapp_template_new_order_customer_language',
 			'whatsapp_template_new_order_customer_header_type',
 		);
@@ -176,6 +177,9 @@ class AdminPageReact {
 			? map_deep( $input['whatsapp_received_messages_by_id'], 'sanitize_text_field' )
 			: array();
 
+		// Screen-only data (orders shown inside a conversation), never persisted.
+		$sanitized['whatsapp_contact_orders'] = array();
+
 		return $sanitized;
 	}
 
@@ -205,6 +209,7 @@ class AdminPageReact {
 							'whatsapp_template_new_order_id' => '',
 							'whatsapp_template_new_order_status' => '',
 							'whatsapp_template_new_order_category' => '',
+							'whatsapp_template_new_order_synced_hash' => '',
 							'whatsapp_template_new_order_name' => '',
 							'whatsapp_template_new_order_language' => '',
 							'whatsapp_template_new_order_header' => '',
@@ -213,6 +218,7 @@ class AdminPageReact {
 							'whatsapp_template_new_order_customer_id' => '',
 							'whatsapp_template_new_order_customer_status' => '',
 							'whatsapp_template_new_order_customer_category' => '',
+							'whatsapp_template_new_order_customer_synced_hash' => '',
 							'whatsapp_template_new_order_customer_name' => '',
 							'whatsapp_template_new_order_customer_language' => '',
 							'whatsapp_template_new_order_customer_header' => '',
@@ -223,6 +229,7 @@ class AdminPageReact {
 							'whatsapp_auto_reply' => '',
 							'whatsapp_total_received_messages' => 0,
 							'whatsapp_received_messages_by_id' => array(),
+							'whatsapp_contact_orders' => array(),
 						),
 						'properties' => array(
 							'whatsapp_api_log' => array(
@@ -261,6 +268,9 @@ class AdminPageReact {
 							'whatsapp_template_new_order_category' => array(
 								'type' => 'string',
 							),
+							'whatsapp_template_new_order_synced_hash' => array(
+								'type' => 'string',
+							),
 							'whatsapp_template_new_order_name' => array(
 								'type' => 'string',
 							),
@@ -283,6 +293,9 @@ class AdminPageReact {
 								'type' => 'string',
 							),
 							'whatsapp_template_new_order_customer_category' => array(
+								'type' => 'string',
+							),
+							'whatsapp_template_new_order_customer_synced_hash' => array(
 								'type' => 'string',
 							),
 							'whatsapp_template_new_order_customer_name' => array(
@@ -313,6 +326,9 @@ class AdminPageReact {
 								'type' => 'integer',
 							),
 							'whatsapp_received_messages_by_id' => array(
+								'type' => 'array',
+							),
+							'whatsapp_contact_orders' => array(
 								'type' => 'array',
 							),
 						),

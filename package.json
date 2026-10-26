@@ -26,7 +26,10 @@
     "packages-update": "wp-scripts packages-update",
     "start": "wp-scripts start",
     "test:e2e": "wp-scripts test-e2e",
-    "test:unit": "wp-scripts test-unit-js"
+    "test:unit": "wp-scripts test-unit-js",
+    "test:php": "npx @wordpress/env run tests-cli --env-cwd=wp-content/plugins/arraycodes-order-notifications-woocommerce vendor/bin/phpunit",
+    "test:e2e:setup": "npx @wordpress/env run cli bash -c 'cd wp-content/plugins/arraycodes-order-notifications-woocommerce && tests/e2e/bootstrap/setup.sh'",
+    "test:playwright": "playwright test -c tests/e2e/playwright.config.js"
   },
   "devDependencies": {
     "@woocommerce/dependency-extraction-webpack-plugin": "^4.0.0",

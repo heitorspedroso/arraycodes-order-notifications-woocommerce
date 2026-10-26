@@ -1,6 +1,6 @@
 {
   "phpVersion": "7.4",
-  "core": "https://wordpress.org/wordpress-6.7.2.zip",
+  "core": null,
   "plugins": [ ".", "https://downloads.wordpress.org/plugin/woocommerce.zip"],
   "themes": [ "https://downloads.wordpress.org/theme/storefront.zip" ],
   "config": {

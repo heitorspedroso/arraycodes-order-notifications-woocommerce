@@ -57,12 +57,20 @@ class Logger implements LoggerInterface {
 	/**
 	 * Saves API logs if logging is enabled in the settings.
 	 *
-	 * @param string $title The log title.
-	 * @param array  $return The data to log.
+	 * @param string          $title  The log title.
+	 * @param array|\WP_Error $return The data to log. A WP_Error (request failed: timeout, DNS) is logged
+	 *                                 as code + message instead of breaking the caller.
 	 *
 	 * @return void
 	 */
-	public function save_log_api( string $title, array $return ): void {
+	public function save_log_api( string $title, $return ): void {
+		if ( is_wp_error( $return ) ) {
+			$return = array(
+				'error_code'    => $return->get_error_code(),
+				'error_message' => $return->get_error_message(),
+			);
+		}
+
 		$options = $this->optionsCredentialsManager->get_options_whatsapp_settings_credentials();
 
 		if ( $options && ! empty( $options['whatsapp_api_log'] ) ) {

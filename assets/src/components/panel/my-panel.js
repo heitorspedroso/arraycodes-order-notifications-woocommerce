@@ -3,7 +3,15 @@
  */
 
 import { Button, Panel, PanelBody, PanelRow } from '@wordpress/components';
-import { plugins, commentContent, settings, comment, box, starFilled } from '@wordpress/icons';
+import {
+	plugins,
+	commentContent,
+	settings,
+	comment,
+	box,
+	starFilled,
+	megaphone,
+} from '@wordpress/icons';
 import { __ } from '@wordpress/i18n';
 import { useEffect, useState } from '@wordpress/element';
 import apiFetch from '@wordpress/api-fetch';
@@ -20,8 +28,6 @@ const MyPanel = ( { onNavItemChange, activeNavItem } ) => {
 
 	const [ newMessage, setNewMessage ] = useState( null );
 
-	const [ showOrderDetails, setShowOrderDetails ] = useState( false );
-
 	const fetchNewMessages = async () => {
 		try {
 			const messages = await apiFetch( {
@@ -37,20 +43,8 @@ const MyPanel = ( { onNavItemChange, activeNavItem } ) => {
 		}
 	};
 
-	const fetchFeatureFlag = async () => {
-		try {
-			const isEnabled = await apiFetch( {
-				path: '/arraycodes-order-notifications-woocommerce/v1/is-order-details-enabled',
-			} );
-			setShowOrderDetails( isEnabled === true );
-		} catch ( error ) {
-			console.error( error );
-		}
-	};
-
 	useEffect( () => {
 		fetchNewMessages();
-		fetchFeatureFlag();
 	}, [] );
 
 	return (
@@ -135,15 +129,6 @@ const MyPanel = ( { onNavItemChange, activeNavItem } ) => {
 										'arraycodes-order-notifications-woocommerce'
 									),
 								},
-								...( showOrderDetails
-								? [ {
-									item: 'item-8',
-									title: __(
-										'Order Details Customer',
-										'arraycodes-order-notifications-woocommerce'
-									),
-								} ]
-								: [] )
 							] }
 						/>
 					</PanelRow>
@@ -262,6 +247,47 @@ const MyPanel = ( { onNavItemChange, activeNavItem } ) => {
 										item: 'item-17',
 										title: __(
 											'Review Message',
+											'arraycodes-order-notifications-woocommerce'
+										),
+									},
+								] }
+							/>
+						</div>
+					</PanelRow>
+				</PanelBody>
+
+				<PanelBody
+					title={ __(
+						'Campaigns',
+						'arraycodes-order-notifications-woocommerce'
+					) }
+					icon={ megaphone }
+					initialOpen={ true }
+				>
+					<PanelRow>
+						<div className={ 'div-received-messages' }>
+							<NavSection
+								activeItem={ activeNavItem }
+								onItemClick={ handleItemClick }
+								items={ [
+									{
+										item: 'item-18',
+										title: __(
+											'Contacts',
+											'arraycodes-order-notifications-woocommerce'
+										),
+									},
+									{
+										item: 'item-19',
+										title: __(
+											'Campaigns',
+											'arraycodes-order-notifications-woocommerce'
+										),
+									},
+									{
+										item: 'item-20',
+										title: __(
+											'Settings',
 											'arraycodes-order-notifications-woocommerce'
 										),
 									},

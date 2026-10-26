@@ -23,7 +23,8 @@ if ( ! class_exists( 'SellerOptionsManager' ) ) :
 				'whatsapp_template_new_order_language',
 				'whatsapp_template_new_order_header',
 				'whatsapp_template_new_order_footer',
-				'whatsapp_template_new_order_body'
+				'whatsapp_template_new_order_body',
+				'whatsapp_template_new_order_synced_hash'
 			));
 		}
 	}

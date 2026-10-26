@@ -172,6 +172,14 @@ final class RegisterRoutes {
 			}
 		));
 
+		register_rest_route('arraycodes-order-notifications-woocommerce/v1', '/get-contact-orders', array(
+			'methods' => 'GET',
+			'callback' => array( $messagesEndpoints, 'get_contact_orders' ),
+			'permission_callback' => function () {
+				return current_user_can( 'edit_others_posts' );
+			}
+		));
+
 		register_rest_route('arraycodes-order-notifications-woocommerce/v1', '/get-messages-by-id', array(
 			'methods' => 'GET',
 			'callback' => array( $messagesEndpoints, 'get_messages_by_id' ),

@@ -21,3 +21,6 @@ webpack.config.js
 .php-cs-fixer.cache
 assets/css/
 
+/tests/
+phpunit.xml.dist
+.phpunit.result.cache

@@ -52,19 +52,7 @@ class CustomerWhatsAppMessage extends BaseWhatsAppMessage {
 
 			if ( !empty( $whatsapp_template_new_order_customer_id ) ) {
 
-				$phone_customer = $fieldsOrder['order']->get_billing_phone();
-
-				if ( $phone_customer ) {
-
-					$shipping_country     = WC()->customer->get_shipping_country();
-					$country_code         = WC()->countries->get_country_calling_code($shipping_country);
-					$existis_country_code = strpos($phone_customer, str_replace('+', '', $country_code));
-
-					if (false === $existis_country_code) {
-						$phone_customer = $country_code . $phone_customer;
-					}
-					$phone_customer = str_replace(array('+', ' ', '(', ')', '-'), array('', '', '', '', ''), $phone_customer);
-				}
+				$phone_customer = PhoneNumber::from_order( $fieldsOrder['order'] );
 
 				$whatsapp_template_new_order_customer_name     = $options_whatsapp_template['whatsapp_template_new_order_customer_name'];
 				$whatsapp_template_new_order_customer_language = $options_whatsapp_template['whatsapp_template_new_order_customer_language'];

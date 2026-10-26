@@ -11,12 +11,38 @@ const About = () => {
 				title={__('About', 'arraycodes-order-notifications-woocommerce')}
 			/>
 			<p>
+				1.1.0 - 2026-10-26
+				<br />
+				* New: Live WhatsApp-style preview while editing the New Order messages
+				<br />
+				* New: Sync status badge on the New Order messages, showing when local changes haven't been sent to Meta yet
+				<br />
+				* New: Search by name or phone in Received Messages
+				<br />
+				* New: Two-column WhatsApp-style layout for Received Messages, with the customer's orders shown inside the conversation
+				<br />
+				* New: Quick reply button messages are now received and shown in Received Messages
+				<br />
+				* Fix: Customer phone number now gets the country code from the billing country
+				<br />
+				* Fix: Fatal error when a request to Meta failed with a network error
+				<br />
+				* Fix: Phone number ID is validated against every number of the WhatsApp Business Account
+				<br />
+				* Fix: Received messages are now saved with the time reported by WhatsApp
+				<br />
+				* Fix: Deleting a message template from the API always failed with a security error
+				<br />
+				* Fix: Critical error instead of a security error when a request had an invalid nonce
+				<br />
+				* Support: Support -&gt; WP 7.1.3 WC 11.2.1
+				<br />
+				<br />
 				1.0.0 - 2026-04-10
 				<br />
-				* New: Review Products notification message
+				* First release
 				<br />
 				* Support: Support -&gt; WP 6.9.4 WC 10.6.2
-				<br />
 				<br />
 				<br />
 			</p>
