@@ -3,7 +3,7 @@
  * Plugin Name: ArrayCodes Order Notifications for WooCommerce
  * Plugin URI: https://wordpress.org/plugins/arraycodes-order-notifications-woocommerce/
  * Description: Efficiently enhance order management and customer communication by sending WhatsApp notifications for new WooCommerce orders.
- * Version: 1.0.0
+ * Version: 1.1.0
  * Requires at least: 6.2
  * Tested up to: 7.1
  * Requires PHP: 7.4
