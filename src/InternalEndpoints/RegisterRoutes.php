@@ -83,7 +83,7 @@ final class RegisterRoutes {
 			'methods' => 'POST',
 			'callback' => array( $orderCustomerInternalEndpoints, 'new_order' ),
 			'permission_callback' => function () {
-				return current_user_can( 'edit_others_posts' );
+				return current_user_can( 'manage_woocommerce' );
 			}
 		));
 
@@ -91,7 +91,7 @@ final class RegisterRoutes {
 			'methods' => 'POST',
 			'callback' => array( $orderCustomerInternalEndpoints, 'update_order' ),
 			'permission_callback' => function () {
-				return current_user_can( 'edit_others_posts' );
+				return current_user_can( 'manage_woocommerce' );
 			}
 		));
 
@@ -99,7 +99,7 @@ final class RegisterRoutes {
 			'methods' => 'GET',
 			'callback' => array( $orderCustomerInternalEndpoints, 'get_order' ),
 			'permission_callback' => function () {
-				return current_user_can( 'edit_others_posts' );
+				return current_user_can( 'manage_woocommerce' );
 			}
 		));
 
@@ -107,7 +107,7 @@ final class RegisterRoutes {
 			'methods' => 'POST',
 			'callback' => array( $orderCustomerInternalEndpoints, 'delete_order' ),
 			'permission_callback' => function () {
-				return current_user_can( 'edit_others_posts' );
+				return current_user_can( 'manage_woocommerce' );
 			}
 		));
 
@@ -116,7 +116,7 @@ final class RegisterRoutes {
 			'methods' => 'POST',
 			'callback' => array( $orderSellerInternalEndpoints, 'new_order' ),
 			'permission_callback' => function () {
-				return current_user_can( 'edit_others_posts' );
+				return current_user_can( 'manage_woocommerce' );
 			}
 		));
 
@@ -124,7 +124,7 @@ final class RegisterRoutes {
 			'methods' => 'POST',
 			'callback' => array( $orderSellerInternalEndpoints, 'update_order' ),
 			'permission_callback' => function () {
-				return current_user_can( 'edit_others_posts' );
+				return current_user_can( 'manage_woocommerce' );
 			}
 		));
 
@@ -132,7 +132,7 @@ final class RegisterRoutes {
 			'methods' => 'GET',
 			'callback' => array( $orderSellerInternalEndpoints, 'get_order' ),
 			'permission_callback' => function () {
-				return current_user_can( 'edit_others_posts' );
+				return current_user_can( 'manage_woocommerce' );
 			}
 		));
 
@@ -140,7 +140,7 @@ final class RegisterRoutes {
 			'methods' => 'POST',
 			'callback' => array( $orderSellerInternalEndpoints, 'delete_order' ),
 			'permission_callback' => function () {
-				return current_user_can( 'edit_others_posts' );
+				return current_user_can( 'manage_woocommerce' );
 			}
 		));
 
@@ -160,7 +160,7 @@ final class RegisterRoutes {
 			'methods' => 'GET',
 			'callback' => array( $webhookInternalEndpoints, 'get_webhook_callback_url' ),
 			'permission_callback' => function () {
-				return current_user_can( 'edit_others_posts' );
+				return current_user_can( 'manage_woocommerce' );
 			}
 		));
 
@@ -168,7 +168,7 @@ final class RegisterRoutes {
 			'methods' => 'GET',
 			'callback' => array( $messagesEndpoints, 'get_messages' ),
 			'permission_callback' => function () {
-				return current_user_can( 'edit_others_posts' );
+				return current_user_can( 'manage_woocommerce' );
 			}
 		));
 
@@ -176,7 +176,7 @@ final class RegisterRoutes {
 			'methods' => 'GET',
 			'callback' => array( $messagesEndpoints, 'get_contact_orders' ),
 			'permission_callback' => function () {
-				return current_user_can( 'edit_others_posts' );
+				return current_user_can( 'manage_woocommerce' );
 			}
 		));
 
@@ -184,7 +184,7 @@ final class RegisterRoutes {
 			'methods' => 'GET',
 			'callback' => array( $messagesEndpoints, 'get_messages_by_id' ),
 			'permission_callback' => function () {
-				return current_user_can( 'edit_others_posts' );
+				return current_user_can( 'manage_woocommerce' );
 			}
 		));
 
@@ -192,7 +192,7 @@ final class RegisterRoutes {
 			'methods' => 'GET',
 			'callback' => array( $messagesEndpoints, 'get_new_messages' ),
 			'permission_callback' => function () {
-				return current_user_can( 'edit_others_posts' );
+				return current_user_can( 'manage_woocommerce' );
 			}
 		));
 
@@ -200,7 +200,7 @@ final class RegisterRoutes {
 			'methods' => 'GET',
 			'callback' => array( $messagesEndpoints, 'get_status_order' ),
 			'permission_callback' => function () {
-				return current_user_can( 'edit_others_posts' );
+				return current_user_can( 'manage_woocommerce' );
 			}
 		));
 
@@ -208,7 +208,7 @@ final class RegisterRoutes {
 			'methods' => 'POST',
 			'callback' => array( $responseMessageInit, 'new_response_message' ),
 			'permission_callback' => function () {
-				return current_user_can( 'edit_others_posts' );
+				return current_user_can( 'manage_woocommerce' );
 			}
 		));
 
@@ -216,7 +216,7 @@ final class RegisterRoutes {
 			'methods' => 'GET',
 			'callback' => array( $debugInternalEndpoints, 'debug_token' ),
 			'permission_callback' => function () {
-				return current_user_can( 'edit_others_posts' );
+				return current_user_can( 'manage_woocommerce' );
 			}
 		));
 
@@ -224,7 +224,7 @@ final class RegisterRoutes {
 			'methods' => 'GET',
 			'callback' => array( $debugInternalEndpoints, 'debug_waba_id' ),
 			'permission_callback' => function () {
-				return current_user_can( 'edit_others_posts' );
+				return current_user_can( 'manage_woocommerce' );
 			}
 		));
 
@@ -232,7 +232,7 @@ final class RegisterRoutes {
 			'methods' => 'GET',
 			'callback' => array( $debugInternalEndpoints, 'debug_app_secret' ),
 			'permission_callback' => function () {
-				return current_user_can( 'edit_others_posts' );
+				return current_user_can( 'manage_woocommerce' );
 			}
 		));
 

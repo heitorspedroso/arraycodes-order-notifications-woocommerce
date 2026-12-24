@@ -6,7 +6,6 @@ import { useDispatch, useSelect } from '@wordpress/data';
 import {
 	Button,
 	Spinner,
-	Tip,
 	ExternalLink,
 	TextControl,
 	TextareaControl,
@@ -59,16 +58,19 @@ const PageFormTemplateUpdateOrderStatusCustomer = () => {
 
 	const [ statusOrder, setStatusOrder ] = useState( null );
 
-	const { getFields, isLoading, isLoadingStatus } = useSelect(
-		( select ) => ( {
-			getFields: select( 'shop-arraycodes-order-notifications-woocommerce' ).getState(),
-			isLoading: select(
-				'shop-arraycodes-order-notifications-woocommerce'
-			).hasFinishedResolution( 'getSettings' ),
-			isLoadingStatus: select(
-				'shop-arraycodes-order-notifications-woocommerce'
-			).hasFinishedResolution( 'getOrderStatusCustomer' ),
-		} ),
+	const getFields = useSelect(
+		( select ) =>
+			select('shop-arraycodes-order-notifications-woocommerce').getState(),
+		[]
+	);
+	const isLoading = useSelect(
+		( select ) =>
+			select('shop-arraycodes-order-notifications-woocommerce').hasFinishedResolution('getSettings'),
+		[]
+	);
+	const isLoadingStatus = useSelect(
+		( select ) =>
+			select('shop-arraycodes-order-notifications-woocommerce').hasFinishedResolution('getOrderStatusCustomer'),
 		[]
 	);
 	const [ fields, setFields ] = useState( {
@@ -550,7 +552,7 @@ const PageFormTemplateUpdateOrderStatusCustomer = () => {
 				)}
 			/>
 			<div className="form-legend">
-				<Tip>
+				<p className="woozap-hint">
 					{__(
 						'Create the template message for sending update order status messages to the customer.',
 						'arraycodes-order-notifications-woocommerce'
@@ -558,7 +560,7 @@ const PageFormTemplateUpdateOrderStatusCustomer = () => {
 					<ExternalLink href="https://developers.facebook.com/docs/whatsapp/cloud-api/guides/send-message-templates">
 						{__('Read more', 'arraycodes-order-notifications-woocommerce')}
 					</ExternalLink>
-				</Tip>
+				</p>
 				<br />
 				<br />
 			</div>

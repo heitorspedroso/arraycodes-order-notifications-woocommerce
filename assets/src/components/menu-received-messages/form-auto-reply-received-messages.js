@@ -3,7 +3,6 @@
  */
 import {
 	Button,
-	Tip,
 	ExternalLink,
 	TextControl,
 	SelectControl,
@@ -26,13 +25,14 @@ const PageFormAutoReplyReceivedMessages = () => {
 
 	const [ isSaving, setIsSaving ] = useState( false );
 
-	const { getFields, isLoading } = useSelect(
-		( select ) => ( {
-			getFields: select( 'shop-arraycodes-order-notifications-woocommerce' ).getState(),
-			isLoading: select(
-				'shop-arraycodes-order-notifications-woocommerce'
-			).hasFinishedResolution( 'getSettings' ),
-		} ),
+	const getFields = useSelect(
+		( select ) =>
+			select('shop-arraycodes-order-notifications-woocommerce').getState(),
+		[]
+	);
+	const isLoading = useSelect(
+		( select ) =>
+			select('shop-arraycodes-order-notifications-woocommerce').hasFinishedResolution('getSettings'),
 		[]
 	);
 	const [ fields, setFields ] = useState( {
@@ -102,12 +102,12 @@ const PageFormAutoReplyReceivedMessages = () => {
 				)}
 			/>
 			<div className="form-legend">
-				<Tip>
+				<p className="woozap-hint">
 					{__(
 						'Message sent automatically when someone sends you a message.',
 						'arraycodes-order-notifications-woocommerce'
 					)}
-				</Tip>
+				</p>
 				<br />
 				<br />
 			</div>

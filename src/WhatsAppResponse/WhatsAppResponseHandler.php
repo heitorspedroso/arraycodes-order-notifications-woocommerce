@@ -498,6 +498,11 @@ class WhatsAppResponseHandler {
 	 * @return string|null Returns the URL of the downloaded media file, or null if the download fails.
 	 */
 	private function downloadWhatsAppMedia( string $media_id, string $wa_id, string $media_type = 'image', ?string $file_name = null ): ?string {
+		// Media IDs from Meta are numbers: anything else would change the Graph API request sent with the token.
+		if ( ! preg_match( '/\A[0-9]+\z/', $media_id ) ) {
+			return null;
+		}
+
 		$optionsCredentialsManager             = new OptionsCredentialsManager();
 		$options_whatsapp_settings_credentials = $optionsCredentialsManager->get_options_whatsapp_settings_credentials();
 
@@ -516,7 +521,8 @@ class WhatsAppResponseHandler {
 			return null;
 		}
 
-		$file_response = wp_remote_get(
+		// The address comes from the Graph API answer: refuses local and internal addresses (the token goes along).
+		$file_response = wp_safe_remote_get(
 			$data['url'],
 			array(
 				'headers' => array(
@@ -531,7 +537,8 @@ class WhatsAppResponseHandler {
 
 		$image_data  = wp_remote_retrieve_body( $file_response );
 		$upload_dir  = wp_upload_dir();
-		$user_folder = trailingslashit( $upload_dir['basedir'] ) . 'whatsapp/' . $wa_id . '/';
+		$base_folder = trailingslashit( $upload_dir['basedir'] ) . 'whatsapp/';
+		$user_folder = $base_folder . $wa_id . '/';
 
 		if ( ! file_exists( $user_folder ) ) {
 			wp_mkdir_p( $user_folder );
@@ -544,6 +551,9 @@ class WhatsAppResponseHandler {
 			'document' => 'pdf',
 		];
 		$extension  = $extensions[ $media_type ] ?? 'bin';
+		// Random part: date, time and phone alone do not lead to the file (and two files in the same second
+		// do not overwrite each other).
+		$random = wp_generate_password( 12, false );
 
 		if ( $file_name && 'document' === $media_type ) {
 			$file_name = sanitize_file_name( $file_name );
@@ -552,9 +562,9 @@ class WhatsAppResponseHandler {
 			if ( ! in_array( $ext, [ 'pdf', 'doc', 'docx' ], true ) ) {
 				return null;
 			}
-			$file_name = 'whatsapp_' . gmdate( 'Ymd_His' ) . '_' . $wa_id . '_' . $base_name . '.' . $ext;
+			$file_name = 'whatsapp_' . gmdate( 'Ymd_His' ) . '_' . $wa_id . '_' . $random . '_' . $base_name . '.' . $ext;
 		} else {
-			$file_name = 'whatsapp_' . gmdate( 'Ymd_His' ) . '_' . $wa_id . '.' . $extension;
+			$file_name = 'whatsapp_' . gmdate( 'Ymd_His' ) . '_' . $wa_id . '_' . $random . '.' . $extension;
 		}
 		$file_path = $user_folder . $file_name;
 
@@ -563,6 +573,14 @@ class WhatsAppResponseHandler {
 		if ( empty( $wp_filesystem ) ) {
 			require_once ABSPATH . 'wp-admin/includes/file.php';
 			WP_Filesystem();
+		}
+
+		// Empty index.php: on a server that lists directories, the folders do not show the phones and files.
+		// Also covers folders created by older versions, on the next media received.
+		foreach ( array( $base_folder, $user_folder ) as $folder ) {
+			if ( ! $wp_filesystem->exists( $folder . 'index.php' ) ) {
+				$wp_filesystem->put_contents( $folder . 'index.php', "<?php\n// Silence is golden.\n", FS_CHMOD_FILE );
+			}
 		}
 
 		if ( ! $wp_filesystem->put_contents( $file_path, $image_data, FS_CHMOD_FILE ) ) {

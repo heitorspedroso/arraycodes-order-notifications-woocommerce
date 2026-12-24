@@ -8,7 +8,6 @@ import {
 	TextControl,
 	Spinner,
 	ToggleControl,
-	Tip,
 	ExternalLink,
 } from '@wordpress/components';
 import { store as noticesStore } from '@wordpress/notices';
@@ -199,7 +198,7 @@ const PageFormWhatsConnection = () => {
 				) }
 			/>
 			<div className="form-legend">
-				<Tip>
+				<p className="woozap-hint">
 					{ __(
 						'Enter your WhatsApp Cloud API credentials to connect your store and automatically send messages that have been configured in Message Templates',
 						'arraycodes-order-notifications-woocommerce'
@@ -212,7 +211,7 @@ const PageFormWhatsConnection = () => {
 					<ExternalLink href="https://developers.facebook.com/docs/whatsapp/cloud-api/get-started">
 						WhatsApp Cloud API credentials
 					</ExternalLink>
-				</Tip>
+				</p>
 				<br />
 				<br />
 			</div>

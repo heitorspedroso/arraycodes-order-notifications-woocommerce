@@ -3,7 +3,6 @@
  */
 import {
 	Button,
-	Tip,
 	ExternalLink,
 	TextControl,
 	SelectControl,
@@ -447,7 +446,7 @@ const PageFormTemplateNewOrder = () => {
 				) }
 			/>
 			<div className="form-legend">
-				<Tip>
+				<p className="woozap-hint">
 					{ __(
 						'Create the template message for sending new order messages to the seller.',
 						'arraycodes-order-notifications-woocommerce'
@@ -455,7 +454,7 @@ const PageFormTemplateNewOrder = () => {
 					<ExternalLink href="https://developers.facebook.com/docs/whatsapp/cloud-api/guides/send-message-templates">
 						{ __( 'Read more', 'arraycodes-order-notifications-woocommerce' ) }
 					</ExternalLink>
-				</Tip>
+				</p>
 				<br />
 				<br />
 			</div>

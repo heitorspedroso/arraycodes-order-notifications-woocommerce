@@ -12,7 +12,7 @@ import { close, comment, receipt } from '@wordpress/icons';
 import { SectionHeader, Pagination } from '@woocommerce/components';
 import { __ } from '@wordpress/i18n';
 import { useEffect, useRef, useState } from '@wordpress/element';
-import { useDispatch, resolveSelect } from '@wordpress/data';
+import apiFetch from '@wordpress/api-fetch';
 
 const getInitials = ( name, waId ) => {
 	const trimmedName = ( name || '' ).trim();
@@ -50,35 +50,44 @@ const PageFormReceivedMessages = () => {
 	const [ debouncedSearch, setDebouncedSearch ] = useState( '' );
 
 	useEffect( () => {
+		// Nothing to search (also when the screen opens): without this, the list and the open
+		// conversation were loaded again 400 ms after opening the screen.
+		if ( search === debouncedSearch ) {
+			return;
+		}
 		const timeout = setTimeout( () => {
-			setPerPageKey( ( prevKey ) => prevKey + 1 );
 			setCurrentPage( 1 );
 			setDebouncedSearch( search );
 		}, 400 );
 		return () => clearTimeout( timeout );
-	}, [ search ] );
+	}, [ search, debouncedSearch ] );
 
-	const dispatch = useDispatch();
 	const [ waId, setWaId ] = useState( null );
 	const [ activeConversationView, setActiveConversationView ] =
 		useState( 'chat' );
 	const [ isConversationLoading, setIsConversationLoading ] =
 		useState( false );
 	const openViewMessage = ( idMessage ) => {
-		setPerPageKey( ( prevKey ) => prevKey + 1 );
 		setWaId( idMessage );
 		setActiveConversationView( 'chat' );
 		setIsConversationLoading( true );
 		setFields( ( prevFields ) => ( {
 			...prevFields,
 			whatsapp_contact_orders: [],
+			whatsapp_received_messages: prevFields.whatsapp_received_messages.map(
+				( msg ) =>
+					String( msg.wa_id ) === String( idMessage )
+						? { ...msg, has_unread_user_message: '0' }
+						: msg
+			),
 		} ) );
 	};
 	const closeViewMessage = () => {
 		setWaId( null );
-		dispatch( 'shop-arraycodes-order-notifications-woocommerce' ).saveMessagesById( {
+		setFields( ( prevFields ) => ( {
+			...prevFields,
 			whatsapp_received_messages_by_id: [],
-		} );
+		} ) );
 	};
 
 	const [ isLoadingList, setIsLoadingList ] = useState( true );
@@ -88,38 +97,39 @@ const PageFormReceivedMessages = () => {
 	useEffect( () => {
 		if ( waId && activeConversationView === 'orders' ) {
 			setIsLoadingOrders( true );
-			resolveSelect( 'shop-arraycodes-order-notifications-woocommerce' )
-				.getContactOrders( waId, perPageKey )
-				.then( ( fetchedFields ) => {
-					setFields( ( prevFields ) => ( {
-						...prevFields,
-						...fetchedFields,
-					} ) );
+			apiFetch( {
+				method: 'GET',
+				path: `/arraycodes-order-notifications-woocommerce/v1/get-contact-orders?wa_id=${ waId }`,
+			} )
+				.then( ( contactOrders ) => {
+					if ( contactOrders.result ) {
+						setFields( ( prevFields ) => ( {
+							...prevFields,
+							whatsapp_contact_orders: contactOrders.result,
+						} ) );
+					}
 				} )
 				.finally( () => {
 					setIsLoadingOrders( false );
 				} );
 		}
-	}, [ waId, activeConversationView, perPageKey ] );
+	}, [ waId, activeConversationView ] );
 
 	useEffect( () => {
 		if ( currentPage && perPage ) {
 			setIsLoadingList( true );
-			resolveSelect( 'shop-arraycodes-order-notifications-woocommerce' )
-				.getMessages(
-					currentPage,
-					perPage,
-					debouncedSearch,
-					perPageKey
-				)
-				.then( ( fetchedFields ) => {
-					setFields( ( prevFields ) => ( {
-						...prevFields,
-						...fetchedFields,
-					} ) );
-					setTotalMessages(
-						fetchedFields.whatsapp_total_received_messages
-					);
+			apiFetch( {
+				method: 'GET',
+				path: `/arraycodes-order-notifications-woocommerce/v1/get-messages?page=${ currentPage }&per_page=${ perPage }&search=${ encodeURIComponent( debouncedSearch ) }`,
+			} )
+				.then( ( messages ) => {
+					if ( messages.result.messages ) {
+						setFields( ( prevFields ) => ( {
+							...prevFields,
+							whatsapp_received_messages: messages.result.messages,
+						} ) );
+						setTotalMessages( messages.result.total_messages );
+					}
 				} )
 				.finally( () => {
 					setIsLoadingList( false );
@@ -130,20 +140,24 @@ const PageFormReceivedMessages = () => {
 	useEffect( () => {
 		if ( waId ) {
 			setIsLoadingThread( true );
-			resolveSelect( 'shop-arraycodes-order-notifications-woocommerce' )
-				.getMessagesById( waId, perPageKey )
-				.then( ( fetchedFields ) => {
-					setFields( ( prevFields ) => ( {
-						...prevFields,
-						...fetchedFields,
-					} ) );
+			apiFetch( {
+				method: 'GET',
+				path: `/arraycodes-order-notifications-woocommerce/v1/get-messages-by-id?wa_id=${ waId }`,
+			} )
+				.then( ( messages ) => {
+					if ( messages.result ) {
+						setFields( ( prevFields ) => ( {
+							...prevFields,
+							whatsapp_received_messages_by_id: messages.result,
+						} ) );
+					}
 				} )
 				.finally( () => {
 					setIsLoadingThread( false );
 					setIsConversationLoading( false );
 				} );
 		}
-	}, [ waId, perPageKey ] );
+	}, [ waId ] );
 
 	useEffect( () => {
 		// eslint-disable-next-line @typescript-eslint/no-shadow

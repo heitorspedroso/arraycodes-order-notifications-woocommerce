@@ -34,8 +34,8 @@ if ( ! class_exists( 'MessagesEndpoints' ) ) :
 		 */
 		public function get_messages( $request): \WP_REST_Response {
 			$params   = $request->get_params();
-			$page     = isset( $params['page'] ) ? (int) $params['page'] : 1;
-			$per_page = isset( $params['per_page'] ) ? (int) $params['per_page'] : 10;
+			$page     = isset( $params['page'] ) ? max( 1, (int) $params['page'] ) : 1;
+			$per_page = isset( $params['per_page'] ) ? min( 100, max( 1, (int) $params['per_page'] ) ) : 10;
 			$search   = isset( $params['search'] ) ? sanitize_text_field( $params['search'] ) : '';
 			$offset   = ( $page - 1 ) * $per_page;
 

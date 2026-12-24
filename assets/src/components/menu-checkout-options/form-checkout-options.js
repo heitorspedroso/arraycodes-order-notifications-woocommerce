@@ -1,7 +1,7 @@
 /**
  * External dependencies
  */
-import { Button, Tip } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { SectionHeader } from '@woocommerce/components';
 import { __ } from '@wordpress/i18n';
 
@@ -15,7 +15,7 @@ const PageFormCheckoutOptions = () => {
 				) }
 			/>
 			<div className="form-buttons">
-				<Tip>Enable the WhatsApp option at checkout.</Tip>
+				<p className="woozap-hint">Enable the WhatsApp option at checkout.</p>
 				<br />
 				<br />
 				<Button

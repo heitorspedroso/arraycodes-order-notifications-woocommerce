@@ -1,7 +1,7 @@
 /**
  * External dependencies
  */
-import { TextControl, Tip, ExternalLink, Spinner } from '@wordpress/components';
+import { TextControl, ExternalLink, Spinner } from '@wordpress/components';
 import { SectionHeader } from '@woocommerce/components';
 import { __ } from '@wordpress/i18n';
 import { useSelect } from '@wordpress/data';
@@ -32,7 +32,7 @@ const WebhookWhatsConnection = () => {
 				) }
 			/>
 			<div className="form-legend">
-				<Tip>
+				<p className="woozap-hint">
 					{ __(
 						'Subscribe to Webhooks to get notifications about messages your business receives.',
 						'arraycodes-order-notifications-woocommerce'
@@ -40,7 +40,7 @@ const WebhookWhatsConnection = () => {
 					<ExternalLink href="https://woocommerce.com/document/notifications-with-whatsapp/#configure-webhook-callback">
 						{ __( 'Read more', 'arraycodes-order-notifications-woocommerce' ) }
 					</ExternalLink>
-				</Tip>
+				</p>
 				<br />
 				<br />
 			</div>

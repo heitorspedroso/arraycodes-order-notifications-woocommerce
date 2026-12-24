@@ -11,6 +11,24 @@ const About = () => {
 				title={__('About', 'arraycodes-order-notifications-woocommerce')}
 			/>
 			<p>
+				1.1.1 - 2026-12-23
+				<br />
+				* Fix: The block checkout no longer loads a workaround script meant only for WooCommerce 9.1.4 and older
+				<br />
+				* Fix: Security improvements: the plugin screens and routes now require the Manage WooCommerce permission, and received media is downloaded more safely
+				<br />
+				* Fix: Opening a conversation in Received Messages no longer reloads the list and loses the scroll position, and the unread badge clears right away
+				<br />
+				* Fix: Received Messages lists now have a 100-item cap per page to prevent overloaded queries
+				<br />
+				* Fix: Saving settings no longer stores a copy of the Received Messages lists in the plugin settings, and existing copies are removed
+				<br />
+				* Fix: Database tables are only created when missing, so updates no longer log database errors for existing tables
+				<br />
+				* Support: Support -&gt; WP 7.2 WC 11.4.1
+				<br />
+				<br />
+				<br />
 				1.1.0 - 2026-10-26
 				<br />
 				* New: Live WhatsApp-style preview while editing the New Order messages

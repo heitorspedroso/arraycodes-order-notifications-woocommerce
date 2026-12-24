@@ -30,10 +30,6 @@ const DEFAULT_STATE = {
 	whatsapp_template_new_order_customer_header_type: '',
 	whatsapp_template_new_order_customer_footer: '',
 	whatsapp_template_new_order_customer_body: '',
-	whatsapp_received_messages: [],
-	whatsapp_total_received_messages: 0,
-	whatsapp_received_messages_by_id: [],
-	whatsapp_contact_orders: [],
 };
 
 const actions = {
@@ -116,27 +112,11 @@ const actions = {
 			},
 		};
 	},
-	saveMessages( messages ) {
-		return {
-			type: 'SAVE_MESSAGES',
-			payload: {
-				...messages,
-			},
-		};
-	},
 	saveMessagesById( messages ) {
 		return {
 			type: 'SAVE_MESSAGES_BY_ID',
 			payload: {
 				...messages,
-			},
-		};
-	},
-	saveContactOrders( contactOrders ) {
-		return {
-			type: 'SAVE_CONTACT_ORDERS',
-			payload: {
-				...contactOrders,
 			},
 		};
 	},
@@ -243,19 +223,8 @@ const reducer = ( state = DEFAULT_STATE, action ) => {
 				...state,
 				...action.payload,
 			};
-		case 'SAVE_MESSAGES':
-			// console.log( 'reducer SAVE_MESSAGES', state );
-			return {
-				...state,
-				...action.payload,
-			};
 		case 'SAVE_MESSAGES_BY_ID':
 			// console.log( 'reducer SAVE_MESSAGES_BY_ID', state );
-			return {
-				...state,
-				...action.payload,
-			};
-		case 'SAVE_CONTACT_ORDERS':
 			return {
 				...state,
 				...action.payload,
@@ -336,20 +305,6 @@ const selectors = {
 	getOrderDetailsCustomer( state ) {
 		const { ...settings } = state;
 		// console.log('selectors',settings);
-		return settings;
-	},
-	getMessages( state ) {
-		const { ...settings } = state;
-		// console.log('selectors',settings);
-		return settings;
-	},
-	getMessagesById( state ) {
-		const { ...settings } = state;
-		// console.log('selectors',settings);
-		return settings;
-	},
-	getContactOrders( state ) {
-		const { ...settings } = state;
 		return settings;
 	},
 	getProductsNotifyMe( state ) {
@@ -530,51 +485,6 @@ const resolvers = {
 				orderDetailsCustomer.message.code === 100
 			) {
 				dispatch.saveOrderCustomer( orderDetailsCustomer.data );
-			}
-		};
-	},
-	getMessages( page, perPage, search, perPageKey ) {
-		return async ( { dispatch } ) => {
-			const messages = await apiFetch( {
-				method: 'GET',
-				path: `/arraycodes-order-notifications-woocommerce/v1/get-messages?page=${ page }&per_page=${ perPage }&search=${ encodeURIComponent(
-					search
-				) }`,
-			} );
-			// console.log( 'resolvers getMessages', messages.result );
-			if ( messages.result.messages ) {
-				dispatch.saveMessages( {
-					whatsapp_received_messages: messages.result.messages,
-					whatsapp_total_received_messages:
-						messages.result.total_messages,
-				} );
-			}
-		};
-	},
-	getMessagesById( waId, perPageKey ) {
-		return async ( { dispatch } ) => {
-			const messages = await apiFetch( {
-				method: 'GET',
-				path: `/arraycodes-order-notifications-woocommerce/v1/get-messages-by-id?wa_id=${ waId }`,
-			} );
-			// console.log( 'resolvers getMessagesById', messages.result );
-			if ( messages.result ) {
-				dispatch.saveMessagesById( {
-					whatsapp_received_messages_by_id: messages.result,
-				} );
-			}
-		};
-	},
-	getContactOrders( waId, perPageKey ) {
-		return async ( { dispatch } ) => {
-			const contactOrders = await apiFetch( {
-				method: 'GET',
-				path: `/arraycodes-order-notifications-woocommerce/v1/get-contact-orders?wa_id=${ waId }`,
-			} );
-			if ( contactOrders.result ) {
-				dispatch.saveContactOrders( {
-					whatsapp_contact_orders: contactOrders.result,
-				} );
 			}
 		};
 	},

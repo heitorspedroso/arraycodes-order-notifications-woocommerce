@@ -6,7 +6,6 @@ import { useDispatch, useSelect } from '@wordpress/data';
 import {
 	Button,
 	Spinner,
-	Tip,
 	TextControl,
 	SelectControl,
 	ToggleControl, ExternalLink,
@@ -29,13 +28,14 @@ const Coupon = () => {
 	const openCreateMessage = () => setCreateMessage( true );
 	const closeCreateMessage = () => setCreateMessage( false );
 
-	const { getFields, isLoading } = useSelect(
-		( select ) => ( {
-			getFields: select( 'shop-arraycodes-order-notifications-woocommerce' ).getState(),
-			isLoading: select(
-				'shop-arraycodes-order-notifications-woocommerce'
-			).hasFinishedResolution( 'getSettings' ),
-		} ),
+	const getFields = useSelect(
+		( select ) =>
+			select('shop-arraycodes-order-notifications-woocommerce').getState(),
+		[]
+	);
+	const isLoading = useSelect(
+		( select ) =>
+			select('shop-arraycodes-order-notifications-woocommerce').hasFinishedResolution('getSettings'),
 		[]
 	);
 	const [ fields, setFields ] = useState( {
@@ -250,12 +250,12 @@ const Coupon = () => {
 				title={__('Coupon', 'arraycodes-order-notifications-woocommerce')}
 			/>
 			<div className="form-legend">
-				<Tip>
+				<p className="woozap-hint">
 					{__(
 						'Create coupons with custom rules to send in customer messages.',
 						'arraycodes-order-notifications-woocommerce'
 					)}
-				</Tip>
+				</p>
 				<br />
 				<br />
 			</div>

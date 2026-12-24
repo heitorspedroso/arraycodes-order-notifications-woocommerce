@@ -38,6 +38,11 @@ final class TableManager {
 	protected static $current_version = '2.4';
 
 	/**
+	 * Set after a failed migration, to wait before the next attempt.
+	 */
+	const RETRY_TRANSIENT = 'notifications_with_whatsapp_migration_retry';
+
+	/**
 	 * Init constructor.
 	 */
 	private function __construct() {
@@ -67,9 +72,10 @@ final class TableManager {
 		$table_notifications_with_whatsapp_messages      = $wpdb->prefix . 'notifications_with_whatsapp_messages';
 		$table_notifications_with_whatsapp_conversations = $wpdb->prefix . 'notifications_with_whatsapp_conversations';
 		$charset_collate                                 = $wpdb->get_charset_collate();
-		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 
-		if ( !get_site_option ('notifications_with_whatsapp_table_message_installed_version') ) {
+		if ( ! get_option( 'notifications_with_whatsapp_table_message_installed_version' ) ) {
+			$is_new_install = ! self::table_exists( $table_notifications_with_whatsapp_users );
+			$success        = true;
 
 			/**
 			 * TABLE USERS
@@ -81,7 +87,7 @@ final class TableManager {
 						name varchar(100) NULL,
 						INDEX (wa_id)
 					) $charset_collate;";
-			dbDelta( $sql );
+			$success = self::create_table( $table_notifications_with_whatsapp_users, $sql ) && $success;
 
 			/**
 			 * TABLE CONVERSATIONS
@@ -92,7 +98,7 @@ final class TableManager {
 						started_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 						FOREIGN KEY (user_wa_id) REFERENCES $table_notifications_with_whatsapp_users(wa_id)
 					) $charset_collate;";
-			dbDelta( $sql );
+			$success = self::create_table( $table_notifications_with_whatsapp_conversations, $sql ) && $success;
 
 			/**
 			 * TABLE MESSAGES
@@ -115,11 +121,45 @@ final class TableManager {
 						INDEX (conversation_id),
 						INDEX (date_time)
 					) $charset_collate;";
-			dbDelta( $sql );
+			$success = self::create_table( $table_notifications_with_whatsapp_messages, $sql ) && $success;
 
-			add_option( 'notifications_with_whatsapp_table_message_installed_version', $current_version );
+			// Tables from an older version keep the version unset, so the migrations bring them up to date.
+			if ( $is_new_install && $success ) {
+				add_option( 'notifications_with_whatsapp_table_message_installed_version', $current_version );
+			}
 		}
 
+	}
+
+	/**
+	 * Creates a table when it does not exist yet.
+	 *
+	 * Existing tables are never sent to dbDelta: it cannot compare unnamed indexes or foreign keys and
+	 * would run invalid ALTER TABLE queries. Changes to an existing table need their own migration.
+	 *
+	 * @param string $table Table name.
+	 * @param string $sql   CREATE TABLE query.
+	 * @return bool Whether the table exists afterwards.
+	 */
+	public static function create_table( string $table, string $sql ): bool {
+		if ( self::table_exists( $table ) ) {
+			return true;
+		}
+		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+		dbDelta( $sql );
+
+		return self::table_exists( $table );
+	}
+
+	/**
+	 * Checks if a table exists.
+	 *
+	 * @param string $table Table name.
+	 */
+	private static function table_exists( string $table ): bool {
+		global $wpdb;
+
+		return null !== $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $table ) ) );
 	}
 
 	/**
@@ -127,39 +167,33 @@ final class TableManager {
 	 */
 	public function update_database_check() {
 		$installed_version = get_option('notifications_with_whatsapp_table_message_installed_version', '0.0');
-		if (version_compare($installed_version, self::$current_version, '<')) {
-			if ($this->run_migrations($installed_version)) {
-				update_option('notifications_with_whatsapp_table_message_installed_version', self::$current_version);
-			}
+		if ( ! version_compare( $installed_version, self::$current_version, '<' ) || get_transient( self::RETRY_TRANSIENT ) ) {
+			return;
+		}
+		if ( ! $this->run_migrations( $installed_version ) ) {
+			// A failing migration is retried later, not on every page load.
+			set_transient( self::RETRY_TRANSIENT, 1, 10 * MINUTE_IN_SECONDS );
 		}
 	}
 
 	/**
-	 *  Run migrations
+	 * Runs the pending migrations, saving the version after each one: when one fails, only it and the
+	 * next ones run again.
 	 */
 	private function run_migrations( $installed_version): bool {
 		global $wpdb;
 
-		$wpdb->query('START TRANSACTION');
-		$success = true;
-
-		$migrations = $this->get_migrations($installed_version);
-
-		foreach ($migrations as $migration) {
-			$result = $migration->apply();
-			if (!$result) {
-				$success = false;
-				break;
+		foreach ( $this->get_migrations( $installed_version ) as $version => $migration ) {
+			$wpdb->query( 'START TRANSACTION' );
+			if ( ! $migration->apply() ) {
+				$wpdb->query( 'ROLLBACK' );
+				return false;
 			}
+			$wpdb->query( 'COMMIT' );
+			update_option( 'notifications_with_whatsapp_table_message_installed_version', $version );
 		}
 
-		if ($success) {
-			$wpdb->query('COMMIT');
-			return true;
-		} else {
-			$wpdb->query('ROLLBACK');
-			return false;
-		}
+		return true;
 	}
 
 	/**
@@ -171,7 +205,7 @@ final class TableManager {
 		$pending_migrations = [];
 		foreach ($migrations as $version => $migration_class) {
 			if (version_compare($installed_version, $version, '<')) {
-				$pending_migrations[] = new $migration_class();
+				$pending_migrations[ $version ] = new $migration_class();
 			}
 		}
 

@@ -64,7 +64,7 @@ if ( ! class_exists( 'ArraycodesOrderNotifications\BaseOrderFacebookCommunicator
 
 			$fields_modified = preg_replace("/(\n{3,})/", "\n\n", $fields_modified);
 
-			$components = array(
+			$components = array_values( array_filter( array(
 				$this->getHeaderComponent( $header ),
 				[
 					'type' => 'FOOTER',
@@ -79,7 +79,7 @@ if ( ! class_exists( 'ArraycodesOrderNotifications\BaseOrderFacebookCommunicator
 						],
 					],
 				],
-			);
+			) ) );
 
 			if ( 'Order Details Customer' === $this->get_class_type() ) {
 				$components[]             = array(
@@ -243,7 +243,7 @@ if ( ! class_exists( 'ArraycodesOrderNotifications\BaseOrderFacebookCommunicator
 		 * @param string $header Header.
 		 *
 		 */
-		protected function getHeaderComponent( string $header ): array {
+		protected function getHeaderComponent( string $header ): ?array {
 			return [
 				'type'   => 'HEADER',
 				'format' => 'TEXT',

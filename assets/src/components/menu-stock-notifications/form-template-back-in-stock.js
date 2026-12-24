@@ -3,7 +3,6 @@
  */
 import {
 	Button,
-	Tip,
 	ExternalLink,
 	TextControl,
 	SelectControl,
@@ -40,16 +39,19 @@ const PageFormTemplateBackInStockCustomer = () => {
 		closeVariableModal();
 	};
 
-	const { getFields, isLoading, isLoadingStatus } = useSelect(
-		( select ) => ( {
-			getFields: select( 'shop-arraycodes-order-notifications-woocommerce' ).getState(),
-			isLoading: select(
-				'shop-arraycodes-order-notifications-woocommerce'
-			).hasFinishedResolution( 'getSettings' ),
-			isLoadingStatus: select(
-				'shop-arraycodes-order-notifications-woocommerce'
-			).hasFinishedResolution( 'getBackInStock' ),
-		} ),
+	const getFields = useSelect(
+		( select ) =>
+			select('shop-arraycodes-order-notifications-woocommerce').getState(),
+		[]
+	);
+	const isLoading = useSelect(
+		( select ) =>
+			select('shop-arraycodes-order-notifications-woocommerce').hasFinishedResolution('getSettings'),
+		[]
+	);
+	const isLoadingStatus = useSelect(
+		( select ) =>
+			select('shop-arraycodes-order-notifications-woocommerce').hasFinishedResolution('getBackInStock'),
 		[]
 	);
 	const [ fields, setFields ] = useState( {
@@ -354,7 +356,7 @@ const PageFormTemplateBackInStockCustomer = () => {
 				)}
 			/>
 			<div className="form-legend">
-				<Tip>
+				<p className="woozap-hint">
 					{__(
 						'Create the template message for back in stock messages to the customer.',
 						'arraycodes-order-notifications-woocommerce'
@@ -362,7 +364,7 @@ const PageFormTemplateBackInStockCustomer = () => {
 					<ExternalLink href="https://developers.facebook.com/docs/whatsapp/cloud-api/guides/send-message-templates">
 						{__('Read more', 'arraycodes-order-notifications-woocommerce')}
 					</ExternalLink>
-				</Tip>
+				</p>
 				<br />
 				<br />
 			</div>

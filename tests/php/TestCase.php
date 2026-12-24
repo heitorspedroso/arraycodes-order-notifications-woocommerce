@@ -29,6 +29,9 @@ abstract class TestCase extends \WP_UnitTestCase {
 	 */
 	public function setUp(): void {
 		parent::setUp();
+		// The roles in memory predate the WooCommerce install of the bootstrap: reloads them from the
+		// database, so the administrator and the shop manager have manage_woocommerce (admin routes).
+		wp_roles()->for_site();
 		$this->http_requests = array();
 		add_filter( 'pre_http_request', array( $this, 'capture_http_request' ), 10, 3 );
 	}
@@ -235,7 +238,7 @@ abstract class TestCase extends \WP_UnitTestCase {
 	}
 
 	/**
-	 * Logs in an administrator (the admin endpoints require edit_others_posts).
+	 * Logs in an administrator (the admin endpoints require manage_woocommerce).
 	 *
 	 * @param string $role Role.
 	 * @return int User ID.

@@ -1,4 +1,4 @@
-import { Modal, Tip, Button } from '@wordpress/components';
+import { Modal, Button } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 
 export default function AddVariableModal( {
@@ -41,10 +41,10 @@ export default function AddVariableModal( {
 			shouldCloseOnEsc={ true }
 			className="modal-add-variable"
 		>
-			<Tip>
+			<p className="woozap-hint">
 				You can add variables in the text by clicking on the variable
 				name
-			</Tip>
+			</p>
 
 			<div className="form-add-variable">
 				{ variables.map( ( v, index ) => (

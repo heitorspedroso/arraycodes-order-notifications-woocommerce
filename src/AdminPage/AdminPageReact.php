@@ -169,16 +169,6 @@ class AdminPageReact {
 
 		$sanitized['whatsapp_api_log']                 = isset( $input['whatsapp_api_log'] ) ? (bool) $input['whatsapp_api_log'] : false;
 		$sanitized['whatsapp_api_checked_input']       = isset( $input['whatsapp_api_checked_input'] ) ? (bool) $input['whatsapp_api_checked_input'] : false;
-		$sanitized['whatsapp_total_received_messages'] = isset( $input['whatsapp_total_received_messages'] ) ? absint( $input['whatsapp_total_received_messages'] ) : 0;
-		$sanitized['whatsapp_received_messages']       = isset( $input['whatsapp_received_messages'] ) && is_array( $input['whatsapp_received_messages'] )
-			? map_deep( $input['whatsapp_received_messages'], 'sanitize_text_field' )
-			: array();
-		$sanitized['whatsapp_received_messages_by_id'] = isset( $input['whatsapp_received_messages_by_id'] ) && is_array( $input['whatsapp_received_messages_by_id'] )
-			? map_deep( $input['whatsapp_received_messages_by_id'], 'sanitize_text_field' )
-			: array();
-
-		// Screen-only data (orders shown inside a conversation), never persisted.
-		$sanitized['whatsapp_contact_orders'] = array();
 
 		return $sanitized;
 	}
@@ -225,11 +215,7 @@ class AdminPageReact {
 							'whatsapp_template_new_order_customer_header_type' => '',
 							'whatsapp_template_new_order_customer_footer' => '',
 							'whatsapp_template_new_order_customer_body' => '',
-							'whatsapp_received_messages' => array(),
 							'whatsapp_auto_reply' => '',
-							'whatsapp_total_received_messages' => 0,
-							'whatsapp_received_messages_by_id' => array(),
-							'whatsapp_contact_orders' => array(),
 						),
 						'properties' => array(
 							'whatsapp_api_log' => array(
@@ -316,20 +302,8 @@ class AdminPageReact {
 							'whatsapp_template_new_order_customer_body' => array(
 								'type' => 'string',
 							),
-							'whatsapp_received_messages' => array(
-								'type' => 'array',
-							),
 							'whatsapp_auto_reply' => array(
 								'type' => 'string',
-							),
-							'whatsapp_total_received_messages' => array(
-								'type' => 'integer',
-							),
-							'whatsapp_received_messages_by_id' => array(
-								'type' => 'array',
-							),
-							'whatsapp_contact_orders' => array(
-								'type' => 'array',
 							),
 						),
 					),
@@ -344,10 +318,30 @@ class AdminPageReact {
 	 */
 	public function verify_fields_notifications_with_whatsapp_option() {
 		$options = get_option( 'arraycodes_on_fields_free' );
-		if (isset($options['whatsapp_api_webhook_callback'])) {
-			unset($options['whatsapp_api_webhook_callback']);
+		if ( ! is_array( $options ) ) {
+			return;
 		}
-		update_option('arraycodes_on_fields_free', $options);
+		$changed = false;
+		if ( isset( $options['whatsapp_api_webhook_callback'] ) ) {
+			unset( $options['whatsapp_api_webhook_callback'] );
+			$changed = true;
+		}
+		// Lists of the Received Messages screen were stored here by older versions: they are loaded by the screen.
+		$list_keys_to_remove = array(
+			'whatsapp_received_messages',
+			'whatsapp_total_received_messages',
+			'whatsapp_received_messages_by_id',
+			'whatsapp_contact_orders',
+		);
+		foreach ( $list_keys_to_remove as $key ) {
+			if ( isset( $options[ $key ] ) ) {
+				unset( $options[ $key ] );
+				$changed = true;
+			}
+		}
+		if ( $changed ) {
+			update_option( 'arraycodes_on_fields_free', $options );
+		}
 	}
 
 	/**

@@ -6,6 +6,28 @@
 
 body.woocommerce-admin-page__arraycodes-order-notifications-woocommerce{
 	background: #f7f7f7;
+	// Outside the page wrapper: modals render directly in the body.
+	.woozap-hint{
+		position: relative;
+		padding: 10px 12px 10px 38px;
+		background: #f7f9fc;
+		border-left: 3px solid #72aee6;
+		border-radius: 0 2px 2px 0;
+		font-size: 13px;
+		line-height: 1.5;
+		color: #3c434a;
+		margin: 0 0 12px;
+		&::before{
+			position: absolute;
+			top: 10px;
+			left: 12px;
+			font-family: dashicons;
+			content: "\f348";
+			font-size: 18px;
+			line-height: 20px;
+			color: #72aee6;
+		}
+	}
 	.wrap.notifications-with-whatsapp{
 		display:-ms-flexbox;
 		display:-webkit-flex;

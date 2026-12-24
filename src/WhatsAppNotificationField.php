@@ -61,7 +61,7 @@ if ( ! class_exists( 'WhatsAppNotificationField' ) ) :
 				$script = "jQuery(document).ready(function($) { $('form.checkout').on('change', 'input[name=\"billing_whatsapp_connect_checkbox\"]', function() { $(document.body).trigger('update_checkout'); }); });";
 				wp_add_inline_script( 'jquery', $script );
 			}
-			if ( has_block('woocommerce/checkout') && WC()->version <= '9.1.4' ) {
+			if ( has_block('woocommerce/checkout') && version_compare( WC()->version, '9.1.4', '<=' ) ) {
 				$script = "document.body.addEventListener('click', function(e) { var checkboxInput = e.target.closest('.wc-block-components-checkbox__input'); var checkbox = document.getElementById('billing-notifications-with-whatsapp-whatsapp_connect_checkbox'); if (checkboxInput && checkbox && !checkbox.checked) { checkbox.click(); checkbox.click(); } });";
 				wp_add_inline_script( 'wc-blocks-checkout', $script );
 			}

@@ -80,11 +80,39 @@ class SettingsSchemaTest extends TestCase {
 		$this->assertSame( 200, $response->get_status(), wp_json_encode( $response->get_data() ) );
 	}
 
-	public function test_contact_orders_shown_in_a_conversation_are_not_persisted() {
-		$response = $this->save( array( 'whatsapp_contact_orders' => array( array( 'id' => 1 ) ) ) );
+	/**
+	 * The Received Messages screen keeps its lists in its own state: they are not store keys and are not accepted
+	 * by the settings schema (they used to be saved with the settings, copying contact data into the option).
+	 */
+	public function test_lists_of_the_received_messages_screen_are_not_settings() {
+		$keys = array( 'whatsapp_received_messages', 'whatsapp_total_received_messages', 'whatsapp_received_messages_by_id', 'whatsapp_contact_orders' );
 
-		$this->assertSame( 200, $response->get_status(), wp_json_encode( $response->get_data() ) );
-		$this->assertSame( array(), get_option( self::OPTION )['whatsapp_contact_orders'] );
+		foreach ( $keys as $key ) {
+			$this->assertArrayNotHasKey( $key, $this->store_default_state(), "$key must not be in the store state." );
+			$response = $this->save( array( $key => array() ) );
+			$this->assertSame( 400, $response->get_status(), "$key must not be accepted by the settings schema." );
+		}
+	}
+
+	public function test_lists_saved_by_older_versions_are_removed_from_the_option() {
+		// The settings sanitizer would already drop these keys: plants them the way an older version did.
+		remove_all_filters( 'sanitize_option_' . self::OPTION );
+		update_option(
+			self::OPTION,
+			array(
+				'whatsapp_api_log'                 => true,
+				'whatsapp_received_messages'       => array( array( 'wa_id' => '5511999999999' ) ),
+				'whatsapp_total_received_messages' => 1,
+				'whatsapp_received_messages_by_id' => array( array( 'message' => 'hi' ) ),
+				'whatsapp_contact_orders'          => array( array( 'id' => 1 ) ),
+			)
+		);
+
+		$this->assertArrayHasKey( 'whatsapp_received_messages', get_option( self::OPTION ) );
+
+		AdminPageReact::instance()->verify_fields_notifications_with_whatsapp_option();
+
+		$this->assertSame( array( 'whatsapp_api_log' => true ), get_option( self::OPTION ) );
 	}
 
 	public function test_sync_hash_of_the_new_order_templates_is_persisted() {
